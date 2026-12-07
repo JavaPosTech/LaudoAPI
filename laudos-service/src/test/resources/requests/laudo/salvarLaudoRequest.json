@@ -1,0 +1,12 @@
+{
+  "protocolo": "LAB-2026-009999",
+  "laboratorioCnes": "0000002",
+  "paciente": {
+    "cns": "700000000000003",
+    "municipioIbge": "3550308",
+    "unidadeReferenciaCnes": "0000001"
+  },
+  "tipoExame": "MAMOGRAFIA_RASTREAMENTO",
+  "resultado": "BI_RADS_5",
+  "dataResultado": "%s"
+}

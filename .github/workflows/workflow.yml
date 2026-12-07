@@ -1,0 +1,45 @@
+name: Build e Testes
+
+on:
+  pull_request:
+    branches: [ "main" ]
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: zelo_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: zelo@2026
+        ports:
+          - 8750:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Checkout do Código
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Permissão Gradle Wrapper
+        run: chmod +x ./gradlew
+
+      - name: Build e Testes
+        run: ./gradlew build --no-daemon
