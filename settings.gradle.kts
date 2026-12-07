@@ -1,3 +1,1 @@
-rootProject.name = "Zelo"
-
-include("laudos-service")
+rootProject.name = "LaudoAPI"

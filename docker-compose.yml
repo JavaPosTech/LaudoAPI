@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:18
-    container_name: zelo-postgres
+    container_name: laudoapi-postgres
     environment:
       TZ: America/Sao_Paulo
       POSTGRES_DB: ${DATABASE_NAME}
@@ -52,13 +52,11 @@ services:
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:19092
     restart: unless-stopped
 
-  laudos-service:
-    profiles: ["servicos"]
-    build:
-      context: .
-      dockerfile: laudos-service/Dockerfile
-    image: zelo/laudos-service:1.0.0
-    container_name: zelo-laudos-service
+  laudoapi:
+    profiles: ["api"]
+    build: .
+    image: laudoapi:1.0.0
+    container_name: LaudoAPI
     depends_on:
       postgres:
         condition: service_healthy

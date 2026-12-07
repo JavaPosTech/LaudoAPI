@@ -14,9 +14,9 @@ jobs:
       postgres:
         image: postgres:18
         env:
-          POSTGRES_DB: zelo_test
+          POSTGRES_DB: laudoapi_test
           POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: zelo@2026
+          POSTGRES_PASSWORD: laudoapi@2026
         ports:
           - 8750:5432
         options: >-

@@ -1,1 +1,1 @@
-CREATE DATABASE zelo_test;
+CREATE DATABASE laudoapi_test;

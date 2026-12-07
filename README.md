@@ -1,11 +1,11 @@
 <div align="center"> <br>
-  <img align="center" alt="zelo-spring" height="150" width="150" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/spring/spring-original.svg" />
+  <img align="center" alt="laudoapi-spring" height="150" width="150" src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/spring/spring-original.svg" />
 </div>
 
 <br>
 
 <div align="center">
-  Zelo: Navegação do Cuidado Oncológico. Back-end do Hackathon da Fase 5 da Pós-Graduação em Arquitetura e Desenvolvimento em Java da FIAP (turma 12ADJT), que acompanha cada paciente do SUS desde o exame alterado até o início do tratamento do câncer. Este repositório reúne todos os microsserviços do projeto, cada um em um módulo Gradle.
+  Microsserviço do Zelo, projeto do Hackathon da Fase 5 da Pós-Graduação em Arquitetura e Desenvolvimento em Java da FIAP (turma 12ADJT). A LaudoAPI é a porta de entrada dos exames: recebe os laudos enviados pelos laboratórios, classifica cada resultado e avisa o restante do sistema quando um achado exige ação.
 </div>
 
 <br> <br>
@@ -38,15 +38,36 @@
 
 <br>
 
-## 📌 Status do Projeto
+## 🎯 Objetivo
 
-| Serviço | Porta | Situação |
+O Zelo acompanha cada paciente do SUS desde o exame alterado até o início do tratamento do câncer, contando os prazos da Lei dos 30 dias e da Lei dos 60 dias. Tudo começa aqui: a LaudoAPI recebe o resultado do exame, decide se ele exige ação e, se exigir, publica o achado para que uma jornada de cuidado seja aberta.
+
+* **Recebe** laudos de DNA-HPV, citopatológico, mamografia e anatomopatológico das linhas de cuidado do colo do útero e da mama
+
+* **Valida** os dados e a coerência entre o tipo de exame e o resultado
+
+* **Classifica** cada resultado como rotina, atenção, crítico ou diagnóstico, por uma tabela de regras versionada
+
+* **Publica** os achados que exigem ação no Kafka, sem perder nem duplicar nenhum
+
+<br>
+
+## 🔎 Como Funciona
+
+O Zelo é formado por microsserviços que conversam por eventos no Apache Kafka. A LaudoAPI fica no início do fluxo:
+
+```
+Laboratório ──► GatewayAPI ──► LaudoAPI ──► Kafka (achados.classificados) ──► JornadaAPI
+                (login JWT)    (valida, grava,                                (abre a jornada
+                                classifica)                                    e conta os prazos)
+```
+
+| Comunicação | Com quem | Como |
 |---|---|---|
-| 🧾 **laudos-service** | 9101 | Base pronta: banco, entidades e `POST /v1/laudos` |
-| 🧭 **jornada-service** | 9102 | Não iniciado |
-| ✉️ **notificacao-service** | 9103 | Não iniciado |
-| 📊 **indicadores-service** | 9104 | Não iniciado |
-| 🚪 **api-gateway** | 9100 | Não iniciado |
+| 📥 **Entrada** | Laboratórios, pela GatewayAPI | `POST /v1/laudos` com o token JWT do laboratório |
+| 📤 **Saída** | JornadaAPI, que abre as jornadas de cuidado | Eventos `AchadoCritico`, `AchadoAtencao` e `DiagnosticoConfirmado` no tópico `achados.classificados` |
+
+A LaudoAPI não conhece os outros serviços: ela só publica o evento. Quem precisar do achado consome o tópico. O formato dos laudos é um JSON próprio; a adoção do padrão FHIR da RNDS fica como evolução futura e mudaria só a entrada deste serviço.
 
 <br>
 
@@ -60,13 +81,13 @@
 
 ## 🔐 Variáveis de Ambiente
 
-Copie o `.env.example` para `.env` antes de subir o Docker Compose. Os serviços usam os mesmos valores como padrão, então rodam sem configuração extra na máquina local.
+Copie o `.env.example` para `.env` antes de subir o Docker Compose. A API usa os mesmos valores como padrão, então roda sem configuração extra na máquina local.
 
 | Variável | Descrição |
 |---|---|
-| `DATABASE_IP` | Endereço do PostgreSQL visto pelos serviços (`localhost` fora do Docker) |
+| `DATABASE_IP` | Endereço do PostgreSQL visto pela API (`localhost` fora do Docker) |
 | `DATABASE_PORT` | Porta do PostgreSQL publicada pelo Docker Compose (`8750`) |
-| `DATABASE_NAME` | Banco dos serviços (`zelo`). O banco de testes, `zelo_test`, é criado junto |
+| `DATABASE_NAME` | Banco da API (`laudoapi`). O banco de testes, `laudoapi_test`, é criado junto |
 | `DATABASE_USER` | Usuário do PostgreSQL |
 | `DATABASE_PASSWORD` | Senha do PostgreSQL |
 
@@ -81,24 +102,21 @@ cp .env.example .env
 # Sobe PostgreSQL, Kafka e o Kafka UI
 docker compose up -d
 
-# Roda o laudos-service no perfil de desenvolvimento (porta 9101)
-./gradlew :laudos-service:bootRun --args="--spring.profiles.active=dev"
+# Roda a API no perfil de desenvolvimento (porta 9101)
+./gradlew bootRun --args="--spring.profiles.active=dev"
 ```
 
-Com o serviço rodando, o Swagger fica em http://localhost:9101/swagger-ui/index.html e o Kafka UI em http://localhost:8090.
+Com a API rodando, o Swagger fica em http://localhost:9101/swagger-ui/index.html e o Kafka UI em http://localhost:8090.
 
 <br>
 
 ## 🧪 Testes e Build
 
-Os testes sobem o contexto completo do Spring contra o PostgreSQL do Docker Compose, no banco `zelo_test`, e desfazem cada alteração no fim.
+Os testes sobem o contexto completo do Spring contra o PostgreSQL do Docker Compose, no banco `laudoapi_test`, e desfazem cada alteração no fim.
 
 ```bash
-# Roda os testes e gera o relatório do JaCoCo de todos os serviços
+# Roda os testes e gera o relatório do JaCoCo
 ./gradlew test
-
-# Roda os testes só do laudos-service
-./gradlew :laudos-service:test
 
 # Gera o build completo, com testes
 ./gradlew build
@@ -110,17 +128,17 @@ Os testes sobem o contexto completo do Spring contra o PostgreSQL do Docker Comp
 
 | Serviço | Porta | Para que serve |
 |---|---|---|
-| 🐘 **postgres** | 8750 | Um banco para todos os serviços, com um schema por serviço |
-| 📨 **kafka** | 9092 | Mensageria entre os serviços, em modo KRaft |
+| 🐘 **postgres** | 8750 | Banco da LaudoAPI, no schema `laudos` |
+| 📨 **kafka** | 9092 | Mensageria do Zelo, em modo KRaft |
 | 🖥️ **kafka-ui** | 8090 | Tela para ver tópicos e mensagens durante o desenvolvimento |
-| 🧾 **laudos-service** | 9101 | O serviço empacotado, só com o perfil `servicos` |
+| 🧾 **laudoapi** | 9101 | A API empacotada, só com o perfil `api` |
 
 ```bash
-# Constrói a imagem e sobe todos os serviços, inclusive os microsserviços
-docker compose --profile servicos up -d --build
+# Constrói a imagem e sobe a API junto com o PostgreSQL e o Kafka
+docker compose --profile api up -d --build
 
 # Para tudo
-docker compose --profile servicos down
+docker compose --profile api down
 ```
 
 <br>
@@ -135,9 +153,9 @@ docker compose --profile servicos down
 
 ## 🔌 API
 
-| Serviço | Método | Rota | O que faz |
-|---|---|---|---|
-| 🧾 **laudos-service** | `POST` | `/v1/laudos` | Recebe um laudo de exame, valida e grava. Responde `202 Accepted` |
+| Método | Rota | O que faz |
+|---|---|---|
+| `POST` | `/v1/laudos` | Recebe um laudo de exame, valida e grava. Responde `202 Accepted` |
 
 ```bash
 # Envia um laudo de mamografia BI-RADS 5 (dados fictícios)
@@ -164,7 +182,7 @@ curl -X POST http://localhost:9101/v1/laudos \
 
 ## 🏛️ Arquitetura
 
-Cada serviço segue a Clean Architecture no mesmo padrão do projeto da Fase 2. O `core` guarda as regras de negócio em Java puro, e a `infra` guarda tudo o que depende de framework.
+A API segue a Clean Architecture no mesmo padrão do projeto da Fase 2. O `core` guarda as regras de negócio em Java puro, e a `infra` guarda tudo o que depende de framework.
 
 * **core/domain:** entidades de domínio com as validações de negócio (`Laudo`, `Paciente`, `RegraClassificacao`)
 
@@ -202,34 +220,28 @@ Cada serviço segue a Clean Architecture no mesmo padrão do projeto da Fase 2. 
 
 <br>
 
-## 📁 Estrutura
+## 🗺️ Plano de Trabalho
 
-```
-Zelo
-├── .github/workflows                        # Build e testes a cada Pull Request
-├── docker/postgres                          # Script que cria o banco de testes
-├── docker-compose.yml                       # PostgreSQL, Kafka, Kafka UI e serviços
-├── settings.gradle.kts                      # Módulos do monorepo
-└── laudos-service
-    ├── Dockerfile                           # Imagem do serviço
-    └── src/main/java/br/com/fiap/zelo/laudos
-        ├── core
-        │   ├── controller                   # Fachada dos casos de uso
-        │   ├── domain                       # Laudo, Paciente e RegraClassificacao
-        │   ├── dto                          # Respostas dos casos de uso
-        │   ├── enums                        # Tipo de exame, resultado e classificação
-        │   ├── exceptions                   # Exceções de negócio
-        │   ├── gateway                      # Interfaces de acesso a dados
-        │   └── usecase                      # Casos de uso
-        └── infra
-            ├── adapter                      # JPA, gateways e mappers
-            ├── config                       # Beans, banco e Swagger
-            ├── controller                   # Controllers REST e requests
-            └── handler                      # Tratamento global de erros
-```
+O arquivo [`Plano de Trabalho - LaudoAPI.pdf`](Plano%20de%20Trabalho%20-%20LaudoAPI.pdf) traz as três etapas da API, as cinco tarefas de cada etapa, quem faz cada uma e o critério para considerar a etapa concluída.
 
 <br>
 
-## 🖥️ Desenvolvedor
+## 📁 Estrutura
 
-### 🔵 LinkedIn: [Gustavo Correa](https://www.linkedin.com/in/gustavo-chauar-correa-946168269/)
+```
+src/main/java/br/com/fiap/laudoapi
+├── LaudoAPIApplication.java     # Classe de inicialização
+├── core
+│   ├── controller               # Fachada dos casos de uso
+│   ├── domain                   # Laudo, Paciente e RegraClassificacao
+│   ├── dto                      # Respostas dos casos de uso
+│   ├── enums                    # Tipo de exame, resultado e classificação
+│   ├── exceptions               # Exceções de negócio
+│   ├── gateway                  # Interfaces de acesso a dados
+│   └── usecase                  # Casos de uso
+└── infra
+    ├── adapter                  # JPA, gateways e mappers
+    ├── config                   # Beans, banco e Swagger
+    ├── controller               # Controllers REST e requests
+    └── handler                  # Tratamento global de erros
+```
