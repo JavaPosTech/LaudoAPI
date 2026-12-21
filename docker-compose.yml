@@ -38,6 +38,7 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_NUM_PARTITIONS: 3
+    networks: [default, zelo]
     restart: unless-stopped
 
   kafka-ui:
@@ -50,6 +51,7 @@ services:
     environment:
       KAFKA_CLUSTERS_0_NAME: zelo
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:19092
+    networks: [default, zelo]
     restart: unless-stopped
 
   laudoapi:
@@ -60,19 +62,31 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      kafka:
+        condition: service_started
     ports:
       - "9101:9101"
     environment:
       TZ: America/Sao_Paulo
-      SPRING_PROFILES_ACTIVE: prod
+      SPRING_PROFILES_ACTIVE: ${ZELO_PERFIS:-prod}
+      KAFKA_SERVIDORES: kafka:19092
+      ZELO_JWKS_URI: http://gatewayapi:9100/.well-known/jwks.json
+      OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       DATABASE_IP: postgres
       DATABASE_PORT: 5432
       DATABASE_NAME: ${DATABASE_NAME}
       DATABASE_USER: ${DATABASE_USER}
       DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      CNS_CHAVE: ${CNS_CHAVE}
+      CNS_CHAVE_HASH: ${CNS_CHAVE_HASH}
     volumes:
       - ./logs:/app/logs
+    networks: [default, zelo]
     restart: unless-stopped
+
+networks:
+  zelo:
+    external: true
 
 volumes:
   postgres-data:
