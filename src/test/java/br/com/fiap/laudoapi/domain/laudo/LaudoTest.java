@@ -1,6 +1,7 @@
 package br.com.fiap.laudoapi.domain.laudo;
 
 import br.com.fiap.laudoapi.config.AbstractTest;
+import br.com.fiap.laudoapi.core.domain.evento.TipoEventoAchado;
 import br.com.fiap.laudoapi.core.domain.laudo.Laudo;
 import br.com.fiap.laudoapi.core.domain.laudo.Paciente;
 import br.com.fiap.laudoapi.core.domain.regra.RegraClassificacao;
@@ -14,6 +15,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 @SpringBootTest
@@ -102,6 +105,39 @@ class LaudoTest extends AbstractTest {
         Assertions.assertEquals("Suspeita de câncer: solicitar biópsia.", laudo.getConduta());
         Assertions.assertEquals(regra.getId(), laudo.getRegraId());
         Assertions.assertEquals(agora, laudo.getDataClassificacao());
+    }
+
+    @Test
+    void classificarRegistraEventoTest() {
+        var agora = LocalDateTime.of(2026, 11, 2, 10, 30, 15, 123_000_000);
+        var laudo = laudoBiRads5();
+        var regra = regraBiRads5(ResultadoExame.BI_RADS_5, LocalDate.now().minusYears(1));
+
+        laudo.classificar(regra, agora);
+
+        var eventos = laudo.eventosPendentes();
+
+        Assertions.assertEquals(1, eventos.size());
+        Assertions.assertEquals(TipoEventoAchado.AchadoCritico, eventos.getFirst().tipo());
+        Assertions.assertEquals(1, eventos.getFirst().versao());
+        Assertions.assertEquals(OffsetDateTime.of(2026, 11, 2, 10, 30, 15, 0, ZoneOffset.ofHours(-3)), eventos.getFirst().ocorridoEm());
+        Assertions.assertEquals(laudo.getId(), eventos.getFirst().laudoId());
+        Assertions.assertEquals(7, eventos.getFirst().prazoMetaDias());
+        Assertions.assertFalse(eventos.getFirst().toString().contains("700000000000003"));
+
+        laudo.limparEventos();
+
+        Assertions.assertTrue(laudo.eventosPendentes().isEmpty());
+    }
+
+    @Test
+    void classificarRotinaNaoRegistraEventoTest() {
+        var laudo = laudoBiRads5();
+        var regra = new RegraClassificacao(UUID.randomUUID(), 1, TipoExame.MAMOGRAFIA_RASTREAMENTO, ResultadoExame.BI_RADS_5, Classificacao.ROTINA, "Seguir o rastreamento de rotina.", null, LocalDate.now().minusYears(1), null);
+
+        laudo.classificar(regra, LocalDateTime.now());
+
+        Assertions.assertTrue(laudo.eventosPendentes().isEmpty());
     }
 
     @Test

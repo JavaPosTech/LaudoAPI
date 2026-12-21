@@ -43,6 +43,9 @@ zelo:
   cns:
     chave: ${CNS_CHAVE}
     chave-hash: ${CNS_CHAVE_HASH}
+  kafka:
+    topicos:
+      achados: achados.classificados
 
 ---
 
