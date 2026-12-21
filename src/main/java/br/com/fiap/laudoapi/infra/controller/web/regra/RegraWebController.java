@@ -2,6 +2,9 @@ package br.com.fiap.laudoapi.infra.controller.web.regra;
 
 import br.com.fiap.laudoapi.core.controller.regra.RegraController;
 import br.com.fiap.laudoapi.core.dto.regra.RegraDTO;
+import br.com.fiap.laudoapi.core.dto.regra.VersaoRegrasDTO;
+import br.com.fiap.laudoapi.infra.adapter.mapper.regra.RegraClassificacaoMapper;
+import br.com.fiap.laudoapi.infra.controller.dto.regra.NovaVersaoRegrasRequest;
 import br.com.fiap.laudoapi.infra.handler.dto.ErrorResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -10,14 +13,13 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -38,5 +40,17 @@ public class RegraWebController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data
     ) {
         return ResponseEntity.ok(regraController.listarRegras(data != null ? data : LocalDate.now()));
+    }
+
+    @PostMapping("/versoes")
+    @Operation(summary = "Cria uma nova versão da tabela de regras", description = "Copia as regras vigentes, aplica as alterações e grava a versão N+1, que entra em vigor em vigenteDesde. A versão anterior termina no dia anterior. Laudos já classificados não mudam.")
+    @ApiResponse(responseCode = "201", description = "Versão criada", content = @Content(schema = @Schema(implementation = VersaoRegrasDTO.class)))
+    @ApiResponse(responseCode = "400", description = "Data no passado ou não posterior ao início da versão vigente, tipo de exame e resultado incompatíveis ou combinação repetida", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    @ApiResponse(responseCode = "409", description = "Já existe uma versão futura", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    public ResponseEntity<VersaoRegrasDTO> salvarVersaoRegras(@RequestBody @Valid NovaVersaoRegrasRequest request) {
+        var alteracoes = request.alteracoes().stream().map(RegraClassificacaoMapper::toAlteracao).toList();
+        var versao = regraController.salvarVersaoRegras(request.vigenteDesde(), alteracoes);
+
+        return ResponseEntity.created(URI.create("/v1/regras?data=" + versao.vigenteDesde())).body(versao);
     }
 }

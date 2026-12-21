@@ -35,4 +35,23 @@ public class RegraClassificacaoJpaGateway implements RegraClassificacaoGateway {
         return regraClassificacaoRepository.findVigente(tipoExame, resultado, data)
                 .map(RegraClassificacaoMapper::toDomain);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public int buscarMaiorVersao() {
+        return regraClassificacaoRepository.buscarMaiorVersao();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existeVersaoFutura(LocalDate hoje) {
+        return regraClassificacaoRepository.existsByVigenteDesdeAfter(hoje);
+    }
+
+    @Override
+    @Transactional
+    public void criarVersao(List<RegraClassificacao> novas, int versaoAnterior, LocalDate fimAnterior) {
+        regraClassificacaoRepository.encerrarVersao(versaoAnterior, fimAnterior);
+        regraClassificacaoRepository.saveAllAndFlush(novas.stream().map(RegraClassificacaoMapper::toEntity).toList());
+    }
 }

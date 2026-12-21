@@ -13,4 +13,10 @@ public interface RegraClassificacaoGateway {
     List<RegraClassificacao> findVigentesEm(LocalDate data);
 
     Optional<RegraClassificacao> findVigente(TipoExame tipoExame, ResultadoExame resultado, LocalDate data);
+
+    int buscarMaiorVersao();
+
+    boolean existeVersaoFutura(LocalDate hoje);
+
+    void criarVersao(List<RegraClassificacao> novas, int versaoAnterior, LocalDate fimAnterior);
 }

@@ -34,4 +34,25 @@ class RegraClassificacaoRepositoryTest extends AbstractTest {
         Assertions.assertEquals(Classificacao.CRITICO, regra.get().getClassificacao());
         Assertions.assertTrue(regraClassificacaoRepository.findVigente(TipoExame.MAMOGRAFIA_RASTREAMENTO, ResultadoExame.BI_RADS_5, LocalDate.of(2025, 12, 31)).isEmpty());
     }
+
+    @Test
+    void buscarMaiorVersaoTest() {
+        var versao = Assertions.assertDoesNotThrow(() -> regraClassificacaoRepository.buscarMaiorVersao());
+        Assertions.assertEquals(1, versao);
+    }
+
+    @Test
+    void existsByVigenteDesdeAfterTest() {
+        Assertions.assertFalse(regraClassificacaoRepository.existsByVigenteDesdeAfter(LocalDate.now()));
+        Assertions.assertTrue(regraClassificacaoRepository.existsByVigenteDesdeAfter(LocalDate.of(2025, 12, 31)));
+    }
+
+    @Test
+    void encerrarVersaoTest() {
+        var encerradas = Assertions.assertDoesNotThrow(() -> regraClassificacaoRepository.encerrarVersao(1, LocalDate.now()));
+
+        Assertions.assertEquals(26, encerradas);
+        Assertions.assertTrue(regraClassificacaoRepository.findVigentesEm(LocalDate.now().plusDays(1)).isEmpty());
+        Assertions.assertEquals(26, regraClassificacaoRepository.findVigentesEm(LocalDate.now()).size());
+    }
 }

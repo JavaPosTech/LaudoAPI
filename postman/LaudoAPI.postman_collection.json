@@ -583,6 +583,157 @@
               ]
             }
           }
+        },
+        {
+          "name": "Cria a versão 2 a partir de amanhã (BI-RADS 3 vira CRITICO)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const amanha = new Date(Date.now() + 24 * 60 * 60 * 1000);",
+                  "pm.collectionVariables.set(\"amanha\", amanha.toISOString().substring(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 ou 409\", function () { pm.expect(pm.response.code).to.be.oneOf([201, 409]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/regras/versoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "regras",
+                "versoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vigenteDesde\": \"{{amanha}}\",\n  \"alteracoes\": [\n    {\n      \"tipoExame\": \"MAMOGRAFIA_RASTREAMENTO\",\n      \"resultado\": \"BI_RADS_3\",\n      \"classificacao\": \"CRITICO\",\n      \"conduta\": \"Suspeita de câncer: solicitar biópsia.\",\n      \"prazoMetaDias\": 7\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Grava de verdade uma versão futura. Uma segunda chamada responde 409 enquanto ela não entrar em vigor."
+          }
+        },
+        {
+          "name": "Lista regras vigentes amanhã",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const amanha = new Date(Date.now() + 24 * 60 * 60 * 1000);",
+                  "pm.collectionVariables.set(\"amanha\", amanha.toISOString().substring(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/regras?data={{amanha}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "regras"
+              ],
+              "query": [
+                {
+                  "key": "data",
+                  "value": "{{amanha}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Versão com par incompatível (400)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const amanha = new Date(Date.now() + 24 * 60 * 60 * 1000);",
+                  "pm.collectionVariables.set(\"amanha\", amanha.toISOString().substring(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/regras/versoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "regras",
+                "versoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vigenteDesde\": \"{{amanha}}\",\n  \"alteracoes\": [\n    {\n      \"tipoExame\": \"DNA_HPV\",\n      \"resultado\": \"BI_RADS_5\",\n      \"classificacao\": \"CRITICO\",\n      \"conduta\": \"Suspeita de câncer: solicitar biópsia.\",\n      \"prazoMetaDias\": 7\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
     }
@@ -594,6 +745,10 @@
     },
     {
       "key": "laudoId",
+      "value": ""
+    },
+    {
+      "key": "amanha",
       "value": ""
     }
   ]
