@@ -1,19 +1,32 @@
 package br.com.fiap.laudoapi.controller.laudo;
 
 import br.com.fiap.laudoapi.config.AbstractControllerTest;
+import br.com.fiap.laudoapi.infra.adapter.database.repository.laudo.LaudoRepository;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.LocalDate;
+import java.util.UUID;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 class LaudoWebControllerTest extends AbstractControllerTest {
 
     private String salvarLaudoRequest;
+
+    @Autowired
+    private LaudoRepository laudoRepository;
 
     @BeforeEach
     void setUp() throws IOException {
@@ -23,7 +36,111 @@ class LaudoWebControllerTest extends AbstractControllerTest {
     }
 
     @Test
+    void listarLaudosTest() throws Exception {
+        var resposta = mockMvc.perform(get("/v1/laudos").param("unidade", "0000001").param("situacao", "RECEBIDO").param("page", "0").param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElementos").value(2))
+                .andExpect(jsonPath("$.pagina").value(0))
+                .andExpect(jsonPath("$.tamanho").value(10))
+                .andExpect(jsonPath("$.conteudo.length()").value(2))
+                .andExpect(jsonPath("$.conteudo[0].protocolo").value("LAB-2026-000001"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        Assertions.assertFalse(resposta.contains("700000000000001"));
+        Assertions.assertFalse(resposta.contains("700000000000002"));
+    }
+
+    @Test
+    void listarLaudosSemResultadoTest() throws Exception {
+        mockMvc.perform(get("/v1/laudos").param("unidade", "0000009"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElementos").value(0))
+                .andExpect(jsonPath("$.tamanho").value(20))
+                .andExpect(jsonPath("$.conteudo.length()").value(0));
+    }
+
+    @Test
+    void listarLaudosComTamanhoInvalidoTest() throws Exception {
+        mockMvc.perform(get("/v1/laudos").param("size", "101"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("/LaudoAPI/problems/argumento-invalido"));
+    }
+
+    @Test
+    void listarLaudosComPeriodoInvertidoTest() throws Exception {
+        mockMvc.perform(get("/v1/laudos").param("dataInicio", LocalDate.now().toString()).param("dataFim", LocalDate.now().minusDays(1).toString()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("/LaudoAPI/problems/argumento-invalido"));
+    }
+
+    @Test
+    void listarLaudosComFiltroInvalidoTest() throws Exception {
+        mockMvc.perform(get("/v1/laudos").param("situacao", "XYZ"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.errors[0].campo").value("situacao"));
+    }
+
+    @Test
+    void buscarLaudoTest() throws Exception {
+        var idLaudo = buscar(laudoRepository, laudo -> laudo.getProtocolo().equals("LAB-2026-000001")).getId();
+
+        var resposta = mockMvc.perform(get("/v1/laudos/" + idLaudo))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.laudoId").value(idLaudo.toString()))
+                .andExpect(jsonPath("$.protocolo").value("LAB-2026-000001"))
+                .andExpect(jsonPath("$.linhaCuidado").value("MAMA"))
+                .andExpect(jsonPath("$.paciente.cnsMascarado").value("***0001"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        Assertions.assertFalse(resposta.contains("700000000000001"));
+        Assertions.assertTrue(resposta.contains("***0001"));
+    }
+
+    @Test
+    void buscarLaudoInexistenteTest() throws Exception {
+        mockMvc.perform(get("/v1/laudos/" + UUID.randomUUID()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.title").value("Laudo Não Encontrado!"))
+                .andExpect(jsonPath("$.type").value("/LaudoAPI/problems/laudo-nao-encontrado"));
+    }
+
+    @Test
+    void buscarLaudoComIdInvalidoTest() throws Exception {
+        mockMvc.perform(get("/v1/laudos/abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("/LaudoAPI/problems/parametro-invalido"));
+    }
+
+    @Test
     void salvarLaudoTest() throws Exception {
         testPostAccepted("/v1/laudos", salvarLaudoRequest.formatted(LocalDate.now().minusDays(1)));
+    }
+
+    @Test
+    void salvarLaudoClassificadoTest() throws Exception {
+        mockMvc.perform(post("/v1/laudos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(salvarLaudoRequest.formatted(LocalDate.now().minusDays(1))))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.laudoId").exists())
+                .andExpect(jsonPath("$.situacao").value("CLASSIFICADO"))
+                .andExpect(jsonPath("$.classificacao").value("CRITICO"));
+    }
+
+    @Test
+    void salvarLaudoComResultadoIncompativelTest() throws Exception {
+        var request = salvarLaudoRequest.formatted(LocalDate.now().minusDays(1)).replace("MAMOGRAFIA_RASTREAMENTO", "DNA_HPV");
+
+        mockMvc.perform(post("/v1/laudos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("/LaudoAPI/problems/argumento-invalido"));
     }
 }

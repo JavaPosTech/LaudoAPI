@@ -1,5 +1,6 @@
 package br.com.fiap.laudoapi.core.domain.laudo;
 
+import br.com.fiap.laudoapi.core.domain.regra.RegraClassificacao;
 import br.com.fiap.laudoapi.core.enums.Classificacao;
 import br.com.fiap.laudoapi.core.enums.ResultadoExame;
 import br.com.fiap.laudoapi.core.enums.SituacaoLaudo;
@@ -84,6 +85,26 @@ public class Laudo {
                 null,
                 null
         );
+    }
+
+    public void classificar(RegraClassificacao regra, LocalDateTime agora) {
+        if (situacao != SituacaoLaudo.RECEBIDO) {
+            throw new IllegalArgumentException("O laudo " + protocolo + " já foi classificado!");
+        }
+
+        if (regra.getTipoExame() != tipoExame || regra.getResultado() != resultado) {
+            throw new IllegalArgumentException("A regra de " + regra.getTipoExame() + " com " + regra.getResultado() + " não serve para o laudo de " + tipoExame + " com " + resultado + "!");
+        }
+
+        if (!regra.vigenteEm(dataResultado)) {
+            throw new IllegalArgumentException("A regra da versão " + regra.getVersao() + " não está vigente na data do resultado " + dataResultado + "!");
+        }
+
+        this.classificacao = regra.getClassificacao();
+        this.conduta = regra.getConduta();
+        this.regraId = regra.getId();
+        this.dataClassificacao = agora;
+        this.situacao = SituacaoLaudo.CLASSIFICADO;
     }
 
     private void validarObrigatorios(
