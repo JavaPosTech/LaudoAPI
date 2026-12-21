@@ -1,11 +1,10 @@
 package br.com.fiap.laudoapi.infra.adapter.database.entity.outbox;
 
 import br.com.fiap.laudoapi.core.enums.SituacaoEvento;
+import br.com.fiap.laudoapi.infra.adapter.database.converter.PayloadCriptografadoConverter;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -31,8 +30,8 @@ public class EventoOutboxEntity {
     @Column(nullable = false, length = 100)
     private String chave;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(nullable = false, columnDefinition = "jsonb")
+    @Convert(converter = PayloadCriptografadoConverter.class)
+    @Column(nullable = false, columnDefinition = "text")
     private String payload;
 
     @Enumerated(EnumType.STRING)
@@ -47,4 +46,10 @@ public class EventoOutboxEntity {
 
     @Column(name = "data_publicacao")
     private LocalDateTime dataPublicacao;
+
+    @Column(name = "proxima_tentativa")
+    private LocalDateTime proximaTentativa;
+
+    @Column(name = "ultimo_erro", length = 500)
+    private String ultimoErro;
 }
