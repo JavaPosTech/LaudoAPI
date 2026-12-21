@@ -48,7 +48,7 @@ public class LaudoWebController {
     }
 
     @PostMapping
-    @Operation(summary = "Recebe um laudo de exame", description = "Valida e grava o laudo. A classificação e a publicação do achado acontecem depois do recebimento.")
+    @Operation(summary = "Recebe um laudo de exame", description = "Valida, classifica pela regra vigente na data do resultado e grava o laudo. Responde 202 porque a publicação do achado é assíncrona. Sem regra vigente, o laudo fica RECEBIDO, sem classificação.")
     public ResponseEntity<LaudoRecebidoDTO> salvarLaudo(@RequestBody @Valid LaudoRequest request) {
         return ResponseEntity.accepted().body(laudoController.salvarLaudo(LaudoMapper.toDomain(request)));
     }

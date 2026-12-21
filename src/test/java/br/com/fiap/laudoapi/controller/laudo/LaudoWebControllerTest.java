@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -15,6 +16,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -118,5 +120,27 @@ class LaudoWebControllerTest extends AbstractControllerTest {
     @Test
     void salvarLaudoTest() throws Exception {
         testPostAccepted("/v1/laudos", salvarLaudoRequest.formatted(LocalDate.now().minusDays(1)));
+    }
+
+    @Test
+    void salvarLaudoClassificadoTest() throws Exception {
+        mockMvc.perform(post("/v1/laudos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(salvarLaudoRequest.formatted(LocalDate.now().minusDays(1))))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.laudoId").exists())
+                .andExpect(jsonPath("$.situacao").value("CLASSIFICADO"))
+                .andExpect(jsonPath("$.classificacao").value("CRITICO"));
+    }
+
+    @Test
+    void salvarLaudoComResultadoIncompativelTest() throws Exception {
+        var request = salvarLaudoRequest.formatted(LocalDate.now().minusDays(1)).replace("MAMOGRAFIA_RASTREAMENTO", "DNA_HPV");
+
+        mockMvc.perform(post("/v1/laudos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("/LaudoAPI/problems/argumento-invalido"));
     }
 }

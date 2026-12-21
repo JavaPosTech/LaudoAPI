@@ -2,18 +2,21 @@ package br.com.fiap.laudoapi.infra.config.bean.laudo;
 
 import br.com.fiap.laudoapi.core.controller.laudo.LaudoController;
 import br.com.fiap.laudoapi.core.gateway.laudo.LaudoGateway;
+import br.com.fiap.laudoapi.core.gateway.regra.RegraClassificacaoGateway;
 import br.com.fiap.laudoapi.core.usecase.laudo.buscar.BuscarLaudoUseCase;
 import br.com.fiap.laudoapi.core.usecase.laudo.listar.ListarLaudosUseCase;
 import br.com.fiap.laudoapi.core.usecase.laudo.salvar.SalvarLaudoUseCase;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.time.Clock;
+
 @Configuration
 public class LaudoBean {
 
     @Bean
-    public SalvarLaudoUseCase salvarLaudoUseCase(LaudoGateway laudoGateway) {
-        return new SalvarLaudoUseCase(laudoGateway);
+    public SalvarLaudoUseCase salvarLaudoUseCase(Clock clock, LaudoGateway laudoGateway, RegraClassificacaoGateway regraClassificacaoGateway) {
+        return new SalvarLaudoUseCase(clock, laudoGateway, regraClassificacaoGateway);
     }
 
     @Bean

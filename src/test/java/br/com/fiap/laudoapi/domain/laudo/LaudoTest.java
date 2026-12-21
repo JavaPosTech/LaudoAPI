@@ -3,6 +3,8 @@ package br.com.fiap.laudoapi.domain.laudo;
 import br.com.fiap.laudoapi.config.AbstractTest;
 import br.com.fiap.laudoapi.core.domain.laudo.Laudo;
 import br.com.fiap.laudoapi.core.domain.laudo.Paciente;
+import br.com.fiap.laudoapi.core.domain.regra.RegraClassificacao;
+import br.com.fiap.laudoapi.core.enums.Classificacao;
 import br.com.fiap.laudoapi.core.enums.ResultadoExame;
 import br.com.fiap.laudoapi.core.enums.SituacaoLaudo;
 import br.com.fiap.laudoapi.core.enums.TipoExame;
@@ -11,6 +13,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 @SpringBootTest
 class LaudoTest extends AbstractTest {
@@ -59,5 +63,71 @@ class LaudoTest extends AbstractTest {
                 LocalDate.now().plusDays(1)));
 
         Assertions.assertEquals("A data do resultado não pode estar no futuro!", excecao.getMessage());
+    }
+
+    @Test
+    void classificarTest() {
+        var agora = LocalDateTime.now();
+        var laudo = laudoBiRads5();
+        var regra = regraBiRads5(ResultadoExame.BI_RADS_5, LocalDate.now().minusYears(1));
+
+        Assertions.assertDoesNotThrow(() -> laudo.classificar(regra, agora));
+
+        Assertions.assertEquals(SituacaoLaudo.CLASSIFICADO, laudo.getSituacao());
+        Assertions.assertEquals(Classificacao.CRITICO, laudo.getClassificacao());
+        Assertions.assertEquals("Suspeita de câncer: solicitar biópsia.", laudo.getConduta());
+        Assertions.assertEquals(regra.getId(), laudo.getRegraId());
+        Assertions.assertEquals(agora, laudo.getDataClassificacao());
+    }
+
+    @Test
+    void classificarDuasVezesTest() {
+        var laudo = laudoBiRads5();
+        var regra = regraBiRads5(ResultadoExame.BI_RADS_5, LocalDate.now().minusYears(1));
+
+        laudo.classificar(regra, LocalDateTime.now());
+
+        Assertions.assertThrows(IllegalArgumentException.class, () -> laudo.classificar(regra, LocalDateTime.now()));
+    }
+
+    @Test
+    void classificarComRegraDeOutroResultadoTest() {
+        var laudo = laudoBiRads5();
+        var regra = regraBiRads5(ResultadoExame.BI_RADS_4, LocalDate.now().minusYears(1));
+
+        Assertions.assertThrows(IllegalArgumentException.class, () -> laudo.classificar(regra, LocalDateTime.now()));
+        Assertions.assertEquals(SituacaoLaudo.RECEBIDO, laudo.getSituacao());
+    }
+
+    @Test
+    void classificarComRegraForaDaVigenciaTest() {
+        var laudo = laudoBiRads5();
+        var regra = regraBiRads5(ResultadoExame.BI_RADS_5, LocalDate.now().plusDays(1));
+
+        Assertions.assertThrows(IllegalArgumentException.class, () -> laudo.classificar(regra, LocalDateTime.now()));
+        Assertions.assertNull(laudo.getClassificacao());
+    }
+
+    private Laudo laudoBiRads5() {
+        return Laudo.receber(
+                "LAB-2026-000123",
+                "0000002",
+                new Paciente("700000000000003", "3550308", "0000001"),
+                TipoExame.MAMOGRAFIA_RASTREAMENTO,
+                ResultadoExame.BI_RADS_5,
+                LocalDate.now());
+    }
+
+    private RegraClassificacao regraBiRads5(ResultadoExame resultado, LocalDate vigenteDesde) {
+        return new RegraClassificacao(
+                UUID.randomUUID(),
+                1,
+                TipoExame.MAMOGRAFIA_RASTREAMENTO,
+                resultado,
+                Classificacao.CRITICO,
+                "Suspeita de câncer: solicitar biópsia.",
+                7,
+                vigenteDesde,
+                null);
     }
 }
