@@ -2,7 +2,9 @@ package br.com.fiap.laudoapi.infra.adapter.mapper.laudo;
 
 import br.com.fiap.laudoapi.core.domain.laudo.Laudo;
 import br.com.fiap.laudoapi.core.domain.laudo.Paciente;
+import br.com.fiap.laudoapi.core.dto.laudo.FiltroLaudos;
 import br.com.fiap.laudoapi.infra.adapter.database.entity.laudo.LaudoEntity;
+import br.com.fiap.laudoapi.infra.controller.dto.laudo.FiltroLaudosRequest;
 import br.com.fiap.laudoapi.infra.controller.dto.laudo.LaudoRequest;
 
 public class LaudoMapper {
@@ -23,6 +25,18 @@ public class LaudoMapper {
                 request.tipoExame(),
                 request.resultado(),
                 request.dataResultado()
+        );
+    }
+
+    public static FiltroLaudos toFiltro(FiltroLaudosRequest request) {
+        return new FiltroLaudos(
+                request.unidade(),
+                request.municipio(),
+                request.laboratorio(),
+                request.situacao(),
+                request.classificacao(),
+                request.dataInicio(),
+                request.dataFim()
         );
     }
 
@@ -50,13 +64,14 @@ public class LaudoMapper {
         );
     }
 
-    public static LaudoEntity toEntity(Laudo laudo) {
+    public static LaudoEntity toEntity(Laudo laudo, String pacienteCnsHash) {
         var entity = new LaudoEntity();
 
         entity.setId(laudo.getId());
         entity.setProtocolo(laudo.getProtocolo());
         entity.setLaboratorioCnes(laudo.getLaboratorioCnes());
         entity.setPacienteCns(laudo.getPaciente().cns());
+        entity.setPacienteCnsHash(pacienteCnsHash);
         entity.setMunicipioIbge(laudo.getPaciente().municipioIbge());
         entity.setUnidadeReferenciaCnes(laudo.getPaciente().unidadeReferenciaCnes());
         entity.setTipoExame(laudo.getTipoExame());
