@@ -37,6 +37,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-validation")
+    implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
 
     // Kafka
@@ -45,6 +46,9 @@ dependencies {
     // ShedLock
     implementation("net.javacrumbs.shedlock:shedlock-spring:7.13.0")
     implementation("net.javacrumbs.shedlock:shedlock-provider-jdbc-template:7.13.0")
+
+    // Observabilidade
+    runtimeOnly("io.micrometer:micrometer-registry-prometheus")
 
     // Banco de dados
     runtimeOnly("org.postgresql:postgresql")

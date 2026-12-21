@@ -39,6 +39,8 @@ spring:
 
   kafka:
     bootstrap-servers: ${KAFKA_SERVIDORES:localhost:9092}
+    template:
+      observation-enabled: true
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
@@ -53,7 +55,15 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_ENDPOINT:http://localhost:4318/v1/traces}
 
 server:
   port: 9101
@@ -111,6 +121,11 @@ spring:
 
   kafka:
     bootstrap-servers: ${spring.embedded.kafka.brokers}
+
+management:
+  tracing:
+    export:
+      enabled: false
 
 zelo:
   agendamentos:

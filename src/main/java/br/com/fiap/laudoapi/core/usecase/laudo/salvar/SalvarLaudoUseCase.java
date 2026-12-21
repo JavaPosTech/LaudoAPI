@@ -6,6 +6,7 @@ import br.com.fiap.laudoapi.core.dto.UsuarioAutenticado;
 import br.com.fiap.laudoapi.core.dto.laudo.LaudoRecebidoDTO;
 import br.com.fiap.laudoapi.core.exceptions.LaudoJaRecebidoException;
 import br.com.fiap.laudoapi.core.gateway.laudo.LaudoGateway;
+import br.com.fiap.laudoapi.core.gateway.metrica.MetricasLaudo;
 import br.com.fiap.laudoapi.core.gateway.regra.RegraClassificacaoGateway;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +20,7 @@ public class SalvarLaudoUseCase {
 
     private final Clock clock;
     private final LaudoGateway laudoGateway;
+    private final MetricasLaudo metricasLaudo;
     private final RegraClassificacaoGateway regraClassificacaoGateway;
 
     public LaudoRecebidoDTO executar(Laudo laudo, UsuarioAutenticado usuario) {
@@ -36,6 +38,8 @@ public class SalvarLaudoUseCase {
                         () -> log.warn("Laudo sem regra vigente! Protocolo: {} | Exame: {} | Resultado: {} | Data do resultado: {}", laudo.getProtocolo(), laudo.getTipoExame(), laudo.getResultado(), laudo.getDataResultado()));
 
         var laudoSalvo = laudoGateway.save(laudo);
+
+        metricasLaudo.registrarRecebimento(laudoSalvo.getTipoExame(), laudoSalvo.getClassificacao());
 
         log.info("Laudo recebido! ID: {} | Exame: {} | Resultado: {} | Classificação: {}", laudoSalvo.getId(), laudoSalvo.getTipoExame(), laudoSalvo.getResultado(), laudoSalvo.getClassificacao());
 

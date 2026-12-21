@@ -2,6 +2,7 @@ package br.com.fiap.laudoapi.infra.config.bean.laudo;
 
 import br.com.fiap.laudoapi.core.controller.laudo.LaudoController;
 import br.com.fiap.laudoapi.core.gateway.laudo.LaudoGateway;
+import br.com.fiap.laudoapi.core.gateway.metrica.MetricasLaudo;
 import br.com.fiap.laudoapi.core.gateway.regra.RegraClassificacaoGateway;
 import br.com.fiap.laudoapi.core.usecase.laudo.buscar.BuscarLaudoUseCase;
 import br.com.fiap.laudoapi.core.usecase.laudo.listar.ListarLaudosUseCase;
@@ -15,8 +16,8 @@ import java.time.Clock;
 public class LaudoBean {
 
     @Bean
-    public SalvarLaudoUseCase salvarLaudoUseCase(Clock clock, LaudoGateway laudoGateway, RegraClassificacaoGateway regraClassificacaoGateway) {
-        return new SalvarLaudoUseCase(clock, laudoGateway, regraClassificacaoGateway);
+    public SalvarLaudoUseCase salvarLaudoUseCase(Clock clock, LaudoGateway laudoGateway, MetricasLaudo metricasLaudo, RegraClassificacaoGateway regraClassificacaoGateway) {
+        return new SalvarLaudoUseCase(clock, laudoGateway, metricasLaudo, regraClassificacaoGateway);
     }
 
     @Bean
