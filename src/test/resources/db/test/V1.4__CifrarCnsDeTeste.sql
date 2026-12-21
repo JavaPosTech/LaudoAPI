@@ -1,0 +1,2 @@
+UPDATE laudos.laudo SET paciente_cns = 'wT4FLv5ghjiUnBYfiAz8h6ZEaVjMrN9U2WqRX8yUfzCMnZ80XKR7RpdNmg==', paciente_cns_hash = '7cfd1af640a186c08dda06a3072d8c057b38885ee3c6b831a9e1e4f447f32d38' WHERE protocolo = 'LAB-2026-000001' AND laboratorio_cnes = '0000002';
+UPDATE laudos.laudo SET paciente_cns = '/Hh+R7OWj5AoLn+gh6+8Y/PkCOiqste9cY8USXbMlQFFXiGIjxesGkUl6w==', paciente_cns_hash = 'd59d1783c9c405e014cd0f83262501ce38f66e8cf0bfb02aa3b85c3231dc5afb' WHERE protocolo = 'LAB-2026-000002' AND laboratorio_cnes = '0000002';

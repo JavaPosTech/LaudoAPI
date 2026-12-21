@@ -1,0 +1,12 @@
+{
+  "vigenteDesde": "%s",
+  "alteracoes": [
+    {
+      "tipoExame": "%s",
+      "resultado": "%s",
+      "classificacao": "CRITICO",
+      "conduta": "Suspeita de câncer: solicitar biópsia.",
+      "prazoMetaDias": 7
+    }
+  ]
+}
