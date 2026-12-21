@@ -1,6 +1,8 @@
 package br.com.fiap.laudoapi.infra.handler;
 
 import br.com.fiap.laudoapi.core.exceptions.LaudoJaRecebidoException;
+import br.com.fiap.laudoapi.core.exceptions.LaudoNaoEncontradoException;
+import br.com.fiap.laudoapi.core.exceptions.VersaoFuturaJaExisteException;
 import br.com.fiap.laudoapi.infra.handler.dto.ErrorResponseDTO;
 import br.com.fiap.laudoapi.infra.handler.dto.MethodArgumentNotValidResponseDTO;
 import jakarta.persistence.EntityNotFoundException;
@@ -25,7 +27,7 @@ public class GlobalExceptionHandler {
 
         var errors = ex.getFieldErrors()
                 .stream()
-                .map(fieldError -> new MethodArgumentNotValidResponseDTO(fieldError.getField(), fieldError.getDefaultMessage()))
+                .map(fieldError -> new MethodArgumentNotValidResponseDTO(fieldError.getField(), fieldError.isBindingFailure() ? "O valor informado para " + fieldError.getField() + " é inválido!" : fieldError.getDefaultMessage()))
                 .toList();
 
         var response = new ErrorResponseDTO(
@@ -105,6 +107,19 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
+    @ExceptionHandler(LaudoNaoEncontradoException.class)
+    public ResponseEntity<ErrorResponseDTO> handleLaudoNaoEncontradoException(LaudoNaoEncontradoException ex, HttpServletRequest pHttpServletRequest) {
+
+        var response = new ErrorResponseDTO(
+                HttpStatus.NOT_FOUND.value(),
+                "Laudo Não Encontrado!",
+                pHttpServletRequest.getRequestURI(),
+                "/LaudoAPI/problems/laudo-nao-encontrado",
+                ex.getMessage());
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
     @ExceptionHandler(LaudoJaRecebidoException.class)
     public ResponseEntity<ErrorResponseDTO> handleLaudoJaRecebidoException(LaudoJaRecebidoException ex, HttpServletRequest pHttpServletRequest) {
 
@@ -113,6 +128,19 @@ public class GlobalExceptionHandler {
                 "Laudo Já Recebido!",
                 pHttpServletRequest.getRequestURI(),
                 "/LaudoAPI/problems/laudo-ja-recebido",
+                ex.getMessage());
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
+    @ExceptionHandler(VersaoFuturaJaExisteException.class)
+    public ResponseEntity<ErrorResponseDTO> handleVersaoFuturaJaExisteException(VersaoFuturaJaExisteException ex, HttpServletRequest pHttpServletRequest) {
+
+        var response = new ErrorResponseDTO(
+                HttpStatus.CONFLICT.value(),
+                "Versão Futura Já Existe!",
+                pHttpServletRequest.getRequestURI(),
+                "/LaudoAPI/problems/versao-futura-ja-existe",
                 ex.getMessage());
 
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);

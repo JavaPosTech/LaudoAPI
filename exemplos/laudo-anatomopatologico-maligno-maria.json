@@ -1,0 +1,12 @@
+{
+  "protocolo": "LAB-2026-000124",
+  "laboratorioCnes": "0000002",
+  "paciente": {
+    "cns": "700000000000003",
+    "municipioIbge": "3550308",
+    "unidadeReferenciaCnes": "0000001"
+  },
+  "tipoExame": "ANATOMOPATOLOGICO_MAMA",
+  "resultado": "ANATOMOPATOLOGICO_MALIGNO",
+  "dataResultado": "2026-12-18"
+}
