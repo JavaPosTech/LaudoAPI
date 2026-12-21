@@ -46,4 +46,10 @@ public class EventoOutboxEntity {
 
     @Column(name = "data_publicacao")
     private LocalDateTime dataPublicacao;
+
+    @Column(name = "proxima_tentativa")
+    private LocalDateTime proximaTentativa;
+
+    @Column(name = "ultimo_erro", length = 500)
+    private String ultimoErro;
 }

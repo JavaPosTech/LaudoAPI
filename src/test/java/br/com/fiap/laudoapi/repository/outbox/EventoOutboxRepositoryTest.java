@@ -9,6 +9,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.Limit;
 
+import java.time.LocalDateTime;
+
 @SpringBootTest
 class EventoOutboxRepositoryTest extends AbstractTest {
 
@@ -16,7 +18,7 @@ class EventoOutboxRepositoryTest extends AbstractTest {
     private EventoOutboxRepository eventoOutboxRepository;
 
     @Test
-    void buscarPorSituacaoTest() {
-        Assertions.assertDoesNotThrow(() -> eventoOutboxRepository.buscarPorSituacao(SituacaoEvento.PENDENTE, Limit.of(50)));
+    void buscarProntosParaPublicarTest() {
+        Assertions.assertDoesNotThrow(() -> eventoOutboxRepository.buscarProntosParaPublicar(SituacaoEvento.PENDENTE, LocalDateTime.now(), Limit.of(50)));
     }
 }

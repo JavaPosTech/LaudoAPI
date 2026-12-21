@@ -1,6 +1,7 @@
 package br.com.fiap.laudoapi.infra.adapter.gateway.outbox;
 
 import br.com.fiap.laudoapi.core.domain.outbox.EventoOutbox;
+import br.com.fiap.laudoapi.core.domain.outbox.PoliticaNovaTentativa;
 import br.com.fiap.laudoapi.core.enums.SituacaoEvento;
 import br.com.fiap.laudoapi.core.gateway.outbox.EventoOutboxGateway;
 import br.com.fiap.laudoapi.infra.adapter.database.repository.outbox.EventoOutboxRepository;
@@ -23,7 +24,7 @@ public class EventoOutboxJpaGateway implements EventoOutboxGateway {
     @Override
     @Transactional(readOnly = true)
     public List<EventoOutbox> buscarPendentes(int limite, LocalDateTime agora) {
-        return eventoOutboxRepository.buscarPorSituacao(SituacaoEvento.PENDENTE, Limit.of(limite))
+        return eventoOutboxRepository.buscarProntosParaPublicar(SituacaoEvento.PENDENTE, agora, Limit.of(limite))
                 .stream()
                 .map(EventoOutboxMapper::toDomain)
                 .toList();
@@ -36,13 +37,23 @@ public class EventoOutboxJpaGateway implements EventoOutboxGateway {
 
         evento.setSituacao(SituacaoEvento.PUBLICADO);
         evento.setDataPublicacao(quando);
+        evento.setProximaTentativa(null);
     }
 
     @Override
     @Transactional
     public void registrarFalha(UUID id, String erro, LocalDateTime agora) {
         var evento = eventoOutboxRepository.findById(id).orElseThrow();
+        var tentativas = evento.getTentativas() + 1;
 
-        evento.setTentativas(evento.getTentativas() + 1);
+        evento.setTentativas(tentativas);
+        evento.setUltimoErro(PoliticaNovaTentativa.resumirErro(erro));
+
+        if (PoliticaNovaTentativa.esgotou(tentativas)) {
+            evento.setSituacao(SituacaoEvento.FALHA);
+            evento.setProximaTentativa(null);
+        } else {
+            evento.setProximaTentativa(PoliticaNovaTentativa.proximaTentativa(tentativas, agora));
+        }
     }
 }

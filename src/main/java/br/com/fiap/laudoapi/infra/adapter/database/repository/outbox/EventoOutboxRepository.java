@@ -8,12 +8,18 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
 @Repository
 public interface EventoOutboxRepository extends JpaRepository<EventoOutboxEntity, UUID> {
 
-    @Query("select e from EventoOutboxEntity e where e.situacao = :situacao order by e.dataCriacao, e.id")
-    List<EventoOutboxEntity> buscarPorSituacao(@Param("situacao") SituacaoEvento situacao, Limit limite);
+    @Query("""
+            select e from EventoOutboxEntity e
+            where e.situacao = :situacao
+              and (e.proximaTentativa is null or e.proximaTentativa <= :agora)
+            order by e.dataCriacao, e.id
+            """)
+    List<EventoOutboxEntity> buscarProntosParaPublicar(@Param("situacao") SituacaoEvento situacao, @Param("agora") LocalDateTime agora, Limit limite);
 }

@@ -180,6 +180,66 @@ curl -X POST http://localhost:9101/v1/laudos \
 
 <br>
 
+## 📨 Contrato dos Eventos
+
+A LaudoAPI publica no tópico `achados.classificados` (nome na propriedade `zelo.kafka.topicos.achados`) um evento por laudo classificado como `CRITICO`, `ATENCAO` ou `DIAGNOSTICO`. `ROTINA`, laudo sem regra vigente e reenvio idêntico não geram evento. O consumidor é a JornadaAPI (grupo `jornadaapi`).
+
+| Classificação | Tipo do evento |
+|---|---|
+| `CRITICO` | `AchadoCritico` |
+| `ATENCAO` | `AchadoAtencao` |
+| `DIAGNOSTICO` | `DiagnosticoConfirmado` |
+
+* **Chave:** o `laudoId`, em texto, para os eventos do mesmo laudo caírem na mesma partição
+
+* **Valor:** JSON em texto UTF-8 (`StringSerializer`), sem cabeçalho de tipo do Spring
+
+* **Cabeçalho `tipo`:** o mesmo valor do campo `tipo` do corpo
+
+* **Datas:** `ocorridoEm` em ISO-8601 com fuso (`-03:00`); datas sem hora em `yyyy-MM-dd`
+
+* **CNS:** `paciente.cns` vai completo de propósito, porque a JornadaAPI precisa reconhecer a paciente. É o único tópico do Zelo com o CNS completo
+
+```json
+// chave: "c41e9a0b-7d2f-4f5e-8a61-0b9e3c2d1f77" · cabeçalho tipo: AchadoCritico
+{
+  "eventoId": "3b0f6c1e-2d4a-4f7b-9c8e-1a2b3c4d5e6f",
+  "tipo": "AchadoCritico",
+  "versao": 1,
+  "ocorridoEm": "2026-11-02T10:30:00-03:00",
+  "laudoId": "c41e9a0b-7d2f-4f5e-8a61-0b9e3c2d1f77",
+  "protocolo": "LAB-2026-000123",
+  "laboratorioCnes": "0000002",
+  "paciente": { "cns": "700000000000003", "municipioIbge": "3550308", "unidadeReferenciaCnes": "0000001" },
+  "linhaCuidado": "MAMA",
+  "tipoExame": "MAMOGRAFIA_RASTREAMENTO",
+  "resultado": "BI_RADS_5",
+  "classificacao": "CRITICO",
+  "conduta": "Suspeita de câncer: solicitar biópsia.",
+  "prazoMetaDias": 7,
+  "dataResultado": "2026-11-02",
+  "regraVersao": 1
+}
+```
+
+🔹 **Como o evento sai sem se perder**
+
+1. O laudo e a linha do evento em `evento_outbox` são gravados na mesma transação. O payload fica cifrado com AES-GCM no banco.
+
+2. A cada 2 segundos (`zelo.outbox.intervalo`), o agendador publica até 50 eventos pendentes, em ordem de criação, e só marca `PUBLICADO` depois da confirmação do Kafka. O ShedLock garante uma única instância publicando por vez.
+
+3. Se o Kafka estiver fora do ar, o `POST /v1/laudos` continua respondendo 202. O evento fica `PENDENTE`, com o erro em `ultimo_erro` e uma nova tentativa agendada em `proxima_tentativa`, com espera de 2, 4, 8... segundos, até no máximo 5 minutos.
+
+4. Na 10ª falha, o evento vai para `FALHA` e sai um log de erro com o `eventoId`. Ele só volta a `PENDENTE` por ação manual:
+
+```sql
+UPDATE laudos.evento_outbox SET situacao = 'PENDENTE', tentativas = 0, proxima_tentativa = NULL WHERE id = '<eventoId>';
+```
+
+A LaudoAPI não consome tópicos, então não tem tópico de erros próprio. O `achados.classificados.dlt` é criado e usado pela JornadaAPI.
+
+<br>
+
 ## 🏛️ Arquitetura
 
 A API segue a Clean Architecture no mesmo padrão do projeto da Fase 2. O `core` guarda as regras de negócio em Java puro, e a `infra` guarda tudo o que depende de framework.
