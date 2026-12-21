@@ -4,6 +4,7 @@ import br.com.fiap.laudoapi.core.enums.Classificacao;
 import br.com.fiap.laudoapi.core.enums.ResultadoExame;
 import br.com.fiap.laudoapi.core.enums.SituacaoLaudo;
 import br.com.fiap.laudoapi.core.enums.TipoExame;
+import br.com.fiap.laudoapi.infra.adapter.database.converter.CnsCriptografadoConverter;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -27,8 +28,12 @@ public class LaudoEntity {
     @Column(name = "laboratorio_cnes", nullable = false, length = 7)
     private String laboratorioCnes;
 
+    @Convert(converter = CnsCriptografadoConverter.class)
     @Column(name = "paciente_cns", nullable = false)
     private String pacienteCns;
+
+    @Column(name = "paciente_cns_hash", nullable = false, length = 64)
+    private String pacienteCnsHash;
 
     @Column(name = "municipio_ibge", nullable = false, length = 7)
     private String municipioIbge;
