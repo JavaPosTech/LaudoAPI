@@ -2,12 +2,14 @@ package br.com.fiap.laudoapi.controller.laudo;
 
 import br.com.fiap.laudoapi.config.AbstractControllerTest;
 import br.com.fiap.laudoapi.infra.adapter.database.repository.laudo.LaudoRepository;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,6 +26,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class LaudoWebControllerTest extends AbstractControllerTest {
 
     private String salvarLaudoRequest;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private EntityManager entityManager;
 
     @Autowired
     private LaudoRepository laudoRepository;
@@ -179,6 +187,35 @@ class LaudoWebControllerTest extends AbstractControllerTest {
         mockMvc.perform(post("/v1/laudos").contentType(MediaType.APPLICATION_JSON).content(request))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.reenvio").value(false));
+    }
+
+    @Test
+    void salvarLaudoComCnsCifradoTest() throws Exception {
+        var resposta = mockMvc.perform(post("/v1/laudos").contentType(MediaType.APPLICATION_JSON).content(salvarLaudoRequest.formatted(LocalDate.now().minusDays(1))))
+                .andExpect(status().isAccepted())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        var idLaudo = resposta.replaceAll(".*\"laudoId\":\"([^\"]+)\".*", "$1");
+
+        entityManager.flush();
+
+        var gravado = jdbcTemplate.queryForMap("select paciente_cns, paciente_cns_hash from laudos.laudo where id = ?::uuid", idLaudo);
+
+        Assertions.assertFalse(gravado.get("paciente_cns").toString().contains("700000000000003"));
+        Assertions.assertTrue(gravado.get("paciente_cns_hash").toString().matches("[0-9a-f]{64}"));
+        Assertions.assertTrue(jdbcTemplate.queryForList("select paciente_cns from laudos.laudo", String.class).stream().noneMatch(cns -> cns.matches("\\d{15}")));
+        Assertions.assertEquals(0, jdbcTemplate.queryForObject("select count(*) from laudos.laudo where paciente_cns_hash is null", Integer.class));
+
+        var consulta = mockMvc.perform(get("/v1/laudos/" + idLaudo))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paciente.cnsMascarado").value("***0003"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        Assertions.assertFalse(consulta.contains("700000000000003"));
     }
 
     @Test

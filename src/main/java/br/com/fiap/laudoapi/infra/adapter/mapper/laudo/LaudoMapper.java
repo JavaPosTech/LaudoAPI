@@ -64,13 +64,14 @@ public class LaudoMapper {
         );
     }
 
-    public static LaudoEntity toEntity(Laudo laudo) {
+    public static LaudoEntity toEntity(Laudo laudo, String pacienteCnsHash) {
         var entity = new LaudoEntity();
 
         entity.setId(laudo.getId());
         entity.setProtocolo(laudo.getProtocolo());
         entity.setLaboratorioCnes(laudo.getLaboratorioCnes());
         entity.setPacienteCns(laudo.getPaciente().cns());
+        entity.setPacienteCnsHash(pacienteCnsHash);
         entity.setMunicipioIbge(laudo.getPaciente().municipioIbge());
         entity.setUnidadeReferenciaCnes(laudo.getPaciente().unidadeReferenciaCnes());
         entity.setTipoExame(laudo.getTipoExame());

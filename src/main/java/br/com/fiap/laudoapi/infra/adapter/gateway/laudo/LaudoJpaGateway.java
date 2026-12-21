@@ -4,6 +4,7 @@ import br.com.fiap.laudoapi.core.domain.laudo.Laudo;
 import br.com.fiap.laudoapi.core.dto.PaginaDTO;
 import br.com.fiap.laudoapi.core.dto.laudo.FiltroLaudos;
 import br.com.fiap.laudoapi.core.gateway.laudo.LaudoGateway;
+import br.com.fiap.laudoapi.infra.adapter.database.converter.CnsHash;
 import br.com.fiap.laudoapi.infra.adapter.database.repository.laudo.LaudoRepository;
 import br.com.fiap.laudoapi.infra.adapter.database.repository.laudo.LaudoSpecification;
 import br.com.fiap.laudoapi.infra.adapter.mapper.laudo.LaudoMapper;
@@ -22,6 +23,7 @@ public class LaudoJpaGateway implements LaudoGateway {
 
     private static final Sort MAIS_RECENTES_PRIMEIRO = Sort.by(Sort.Order.desc("dataRecebimento"), Sort.Order.asc("id"));
 
+    private final CnsHash cnsHash;
     private final LaudoRepository laudoRepository;
 
     @Override
@@ -53,6 +55,8 @@ public class LaudoJpaGateway implements LaudoGateway {
     @Override
     @Transactional
     public Laudo save(Laudo laudo) {
-        return LaudoMapper.toDomain(laudoRepository.save(LaudoMapper.toEntity(laudo)));
+        var entity = LaudoMapper.toEntity(laudo, cnsHash.calcular(laudo.getPaciente().cns()));
+
+        return LaudoMapper.toDomain(laudoRepository.save(entity));
     }
 }

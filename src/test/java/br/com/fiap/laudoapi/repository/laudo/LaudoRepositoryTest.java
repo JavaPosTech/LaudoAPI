@@ -6,6 +6,7 @@ import br.com.fiap.laudoapi.core.enums.Classificacao;
 import br.com.fiap.laudoapi.core.enums.ResultadoExame;
 import br.com.fiap.laudoapi.core.enums.SituacaoLaudo;
 import br.com.fiap.laudoapi.core.enums.TipoExame;
+import br.com.fiap.laudoapi.infra.adapter.database.converter.CnsHash;
 import br.com.fiap.laudoapi.infra.adapter.database.entity.laudo.LaudoEntity;
 import br.com.fiap.laudoapi.infra.adapter.database.repository.laudo.LaudoRepository;
 import br.com.fiap.laudoapi.infra.adapter.database.repository.laudo.LaudoSpecification;
@@ -21,6 +22,9 @@ import java.util.UUID;
 
 @SpringBootTest
 class LaudoRepositoryTest extends AbstractTest {
+
+    @Autowired
+    private CnsHash cnsHash;
 
     @Autowired
     private LaudoRepository laudoRepository;
@@ -68,6 +72,7 @@ class LaudoRepositoryTest extends AbstractTest {
         laudo.setProtocolo("LAB-2026-007777");
         laudo.setLaboratorioCnes("0000003");
         laudo.setPacienteCns("700000000000077");
+        laudo.setPacienteCnsHash(cnsHash.calcular("700000000000077"));
         laudo.setMunicipioIbge("3304557");
         laudo.setUnidadeReferenciaCnes("0000009");
         laudo.setTipoExame(TipoExame.CITOPATOLOGICO);
