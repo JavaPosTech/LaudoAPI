@@ -26,7 +26,7 @@ public class GlobalExceptionHandler {
 
         var errors = ex.getFieldErrors()
                 .stream()
-                .map(fieldError -> new MethodArgumentNotValidResponseDTO(fieldError.getField(), fieldError.getDefaultMessage()))
+                .map(fieldError -> new MethodArgumentNotValidResponseDTO(fieldError.getField(), fieldError.isBindingFailure() ? "O valor informado para " + fieldError.getField() + " é inválido!" : fieldError.getDefaultMessage()))
                 .toList();
 
         var response = new ErrorResponseDTO(

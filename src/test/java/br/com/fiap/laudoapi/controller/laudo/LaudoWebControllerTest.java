@@ -34,6 +34,54 @@ class LaudoWebControllerTest extends AbstractControllerTest {
     }
 
     @Test
+    void listarLaudosTest() throws Exception {
+        var resposta = mockMvc.perform(get("/v1/laudos").param("unidade", "0000001").param("situacao", "RECEBIDO").param("page", "0").param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElementos").value(2))
+                .andExpect(jsonPath("$.pagina").value(0))
+                .andExpect(jsonPath("$.tamanho").value(10))
+                .andExpect(jsonPath("$.conteudo.length()").value(2))
+                .andExpect(jsonPath("$.conteudo[0].protocolo").value("LAB-2026-000001"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        Assertions.assertFalse(resposta.contains("700000000000001"));
+        Assertions.assertFalse(resposta.contains("700000000000002"));
+    }
+
+    @Test
+    void listarLaudosSemResultadoTest() throws Exception {
+        mockMvc.perform(get("/v1/laudos").param("unidade", "0000009"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElementos").value(0))
+                .andExpect(jsonPath("$.tamanho").value(20))
+                .andExpect(jsonPath("$.conteudo.length()").value(0));
+    }
+
+    @Test
+    void listarLaudosComTamanhoInvalidoTest() throws Exception {
+        mockMvc.perform(get("/v1/laudos").param("size", "101"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("/LaudoAPI/problems/argumento-invalido"));
+    }
+
+    @Test
+    void listarLaudosComPeriodoInvertidoTest() throws Exception {
+        mockMvc.perform(get("/v1/laudos").param("dataInicio", LocalDate.now().toString()).param("dataFim", LocalDate.now().minusDays(1).toString()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("/LaudoAPI/problems/argumento-invalido"));
+    }
+
+    @Test
+    void listarLaudosComFiltroInvalidoTest() throws Exception {
+        mockMvc.perform(get("/v1/laudos").param("situacao", "XYZ"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.errors[0].campo").value("situacao"));
+    }
+
+    @Test
     void buscarLaudoTest() throws Exception {
         var idLaudo = buscar(laudoRepository, laudo -> laudo.getProtocolo().equals("LAB-2026-000001")).getId();
 

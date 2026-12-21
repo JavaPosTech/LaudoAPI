@@ -1,9 +1,11 @@
 package br.com.fiap.laudoapi.infra.controller.web.laudo;
 
 import br.com.fiap.laudoapi.core.controller.laudo.LaudoController;
+import br.com.fiap.laudoapi.core.dto.PaginaDTO;
 import br.com.fiap.laudoapi.core.dto.laudo.LaudoDTO;
 import br.com.fiap.laudoapi.core.dto.laudo.LaudoRecebidoDTO;
 import br.com.fiap.laudoapi.infra.adapter.mapper.laudo.LaudoMapper;
+import br.com.fiap.laudoapi.infra.controller.dto.laudo.FiltroLaudosRequest;
 import br.com.fiap.laudoapi.infra.controller.dto.laudo.LaudoRequest;
 import br.com.fiap.laudoapi.infra.handler.dto.ErrorResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -14,6 +16,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,6 +29,14 @@ import java.util.UUID;
 public class LaudoWebController {
 
     private final LaudoController laudoController;
+
+    @GetMapping
+    @Operation(summary = "Lista os laudos recebidos", description = "Lista paginada dos laudos, do recebimento mais recente para o mais antigo. Os filtros são opcionais, e o período filtra a data do resultado com as duas pontas incluídas.")
+    @ApiResponse(responseCode = "200", description = "Página de laudos")
+    @ApiResponse(responseCode = "400", description = "Paginação fora dos limites, período invertido ou filtro fora do formato", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    public ResponseEntity<PaginaDTO<LaudoDTO>> listarLaudos(@ParameterObject FiltroLaudosRequest filtro) {
+        return ResponseEntity.ok(laudoController.listarLaudos(LaudoMapper.toFiltro(filtro), filtro.page(), filtro.size()));
+    }
 
     @GetMapping("/{id}")
     @Operation(summary = "Busca um laudo pelo ID", description = "Devolve o laudo com a classificação e a conduta. O CNS da paciente aparece só mascarado.")
