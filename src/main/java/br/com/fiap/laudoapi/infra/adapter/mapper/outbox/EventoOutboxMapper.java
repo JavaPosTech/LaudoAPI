@@ -1,6 +1,7 @@
 package br.com.fiap.laudoapi.infra.adapter.mapper.outbox;
 
 import br.com.fiap.laudoapi.core.domain.evento.AchadoClassificadoEvento;
+import br.com.fiap.laudoapi.core.domain.outbox.EventoOutbox;
 import br.com.fiap.laudoapi.core.enums.SituacaoEvento;
 import br.com.fiap.laudoapi.infra.adapter.database.entity.outbox.EventoOutboxEntity;
 
@@ -24,5 +25,16 @@ public class EventoOutboxMapper {
         entity.setDataCriacao(dataCriacao);
 
         return entity;
+    }
+
+    public static EventoOutbox toDomain(EventoOutboxEntity entity) {
+        return new EventoOutbox(
+                entity.getId(),
+                entity.getTopico(),
+                entity.getTipo(),
+                entity.getChave(),
+                entity.getPayload(),
+                entity.getTentativas()
+        );
     }
 }

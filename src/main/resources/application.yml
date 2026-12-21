@@ -30,6 +30,18 @@ spring:
     error:
       include-stacktrace: never
 
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVIDORES:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 15000
+
 management:
   endpoints:
     web:
@@ -46,6 +58,10 @@ zelo:
   kafka:
     topicos:
       achados: achados.classificados
+  outbox:
+    intervalo: PT2S
+  agendamentos:
+    ativos: true
 
 ---
 
@@ -85,7 +101,12 @@ spring:
   flyway:
     locations: classpath:db/migration,classpath:db/test
 
+  kafka:
+    bootstrap-servers: ${spring.embedded.kafka.brokers}
+
 zelo:
+  agendamentos:
+    ativos: false
   cns:
     chave: 2cP8JS7Y2Gav+0ggZhhQ73DDVMq7e79oqR6F45ONHfQ=
     chave-hash: mwTtGr3oVier5ILiUdKZZVTHrHu96XueSnvN29P48bg=
