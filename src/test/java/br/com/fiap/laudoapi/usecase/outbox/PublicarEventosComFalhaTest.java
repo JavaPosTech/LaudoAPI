@@ -136,7 +136,7 @@ class PublicarEventosComFalhaTest extends AbstractTest {
                 ResultadoExame.CITOLOGIA_HSIL,
                 LocalDate.now());
 
-        return salvarLaudoUseCase.executar(laudo).laudoId();
+        return salvarLaudoUseCase.executar(laudo, LAB_CENTRAL).laudoId();
     }
 
     private EventoOutboxEntity eventoDoLaudo(UUID laudoId) {

@@ -33,7 +33,7 @@ class PublicarEventosPendentesUseCaseTest extends AbstractTest {
 
     @Test
     void executarTest() {
-        var laudoId = salvarLaudoUseCase.executar(laudo("LAB-2026-006001", TipoExame.MAMOGRAFIA_RASTREAMENTO, ResultadoExame.BI_RADS_5)).laudoId();
+        var laudoId = salvarLaudoUseCase.executar(laudo("LAB-2026-006001", TipoExame.MAMOGRAFIA_RASTREAMENTO, ResultadoExame.BI_RADS_5), LAB_CENTRAL).laudoId();
         var payloadGravado = eventoDoLaudo(laudoId).getPayload();
 
         var publicacao = Assertions.assertDoesNotThrow(() -> publicarEventosPendentesUseCase.executar());
@@ -56,7 +56,7 @@ class PublicarEventosPendentesUseCaseTest extends AbstractTest {
 
     @Test
     void executarDuasVezesTest() {
-        var laudoId = salvarLaudoUseCase.executar(laudo("LAB-2026-006002", TipoExame.ANATOMOPATOLOGICO_MAMA, ResultadoExame.ANATOMOPATOLOGICO_MALIGNO)).laudoId();
+        var laudoId = salvarLaudoUseCase.executar(laudo("LAB-2026-006002", TipoExame.ANATOMOPATOLOGICO_MAMA, ResultadoExame.ANATOMOPATOLOGICO_MALIGNO), LAB_CENTRAL).laudoId();
 
         var primeira = publicarEventosPendentesUseCase.executar();
         var segunda = publicarEventosPendentesUseCase.executar();

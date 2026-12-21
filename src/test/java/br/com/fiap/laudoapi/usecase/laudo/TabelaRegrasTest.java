@@ -68,7 +68,7 @@ class TabelaRegrasTest extends AbstractControllerTest {
     void executarTest(TipoExame tipoExame, ResultadoExame resultado, Classificacao classificacaoEsperada, Integer prazoEsperado, String inicioConduta) {
         var laudo = laudo("TAB-" + tipoExame + "-" + resultado, tipoExame, resultado, LocalDate.now());
 
-        var laudoRecebido = Assertions.assertDoesNotThrow(() -> salvarLaudoUseCase.executar(laudo));
+        var laudoRecebido = Assertions.assertDoesNotThrow(() -> salvarLaudoUseCase.executar(laudo, LAB_CENTRAL));
         var laudoGravado = laudoRepository.findById(laudoRecebido.laudoId()).orElseThrow();
         var regra = regraClassificacaoRepository.findById(laudoGravado.getRegraId()).orElseThrow();
 
@@ -90,7 +90,7 @@ class TabelaRegrasTest extends AbstractControllerTest {
     void executarSemRegraVigenteTest() {
         var laudo = laudo("TAB-SEM-REGRA", TipoExame.MAMOGRAFIA_RASTREAMENTO, ResultadoExame.BI_RADS_5, LocalDate.of(2025, 12, 31));
 
-        var laudoRecebido = Assertions.assertDoesNotThrow(() -> salvarLaudoUseCase.executar(laudo));
+        var laudoRecebido = Assertions.assertDoesNotThrow(() -> salvarLaudoUseCase.executar(laudo, LAB_CENTRAL));
         var laudoGravado = laudoRepository.findById(laudoRecebido.laudoId()).orElseThrow();
 
         Assertions.assertEquals(SituacaoLaudo.RECEBIDO, laudoGravado.getSituacao());
@@ -112,7 +112,7 @@ class TabelaRegrasTest extends AbstractControllerTest {
                 }
                 """.formatted(LocalDate.now());
 
-        mockMvc.perform(post("/v1/laudos").contentType(MediaType.APPLICATION_JSON).content(request))
+        mockMvc.perform(post("/v1/laudos").with(laboratorio()).contentType(MediaType.APPLICATION_JSON).content(request))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.detail").value("O resultado BI_RADS_5 não é válido para o exame DNA_HPV!"));

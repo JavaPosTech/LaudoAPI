@@ -1,6 +1,8 @@
 package br.com.fiap.laudoapi.controller.laudo;
 
 import br.com.fiap.laudoapi.config.AbstractControllerTest;
+import br.com.fiap.laudoapi.core.dto.UsuarioAutenticado;
+import br.com.fiap.laudoapi.core.enums.Papel;
 import br.com.fiap.laudoapi.infra.adapter.database.repository.laudo.LaudoRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Assertions;
@@ -45,7 +47,7 @@ class LaudoWebControllerTest extends AbstractControllerTest {
 
     @Test
     void listarLaudosTest() throws Exception {
-        var resposta = mockMvc.perform(get("/v1/laudos").param("unidade", "0000001").param("situacao", "RECEBIDO").param("page", "0").param("size", "10"))
+        var resposta = mockMvc.perform(get("/v1/laudos").with(ana()).param("unidade", "0000001").param("situacao", "RECEBIDO").param("page", "0").param("size", "10"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElementos").value(2))
                 .andExpect(jsonPath("$.pagina").value(0))
@@ -62,7 +64,7 @@ class LaudoWebControllerTest extends AbstractControllerTest {
 
     @Test
     void listarLaudosSemResultadoTest() throws Exception {
-        mockMvc.perform(get("/v1/laudos").param("unidade", "0000009"))
+        mockMvc.perform(get("/v1/laudos").with(bruno()).param("unidade", "0000001"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElementos").value(0))
                 .andExpect(jsonPath("$.tamanho").value(20))
@@ -71,21 +73,21 @@ class LaudoWebControllerTest extends AbstractControllerTest {
 
     @Test
     void listarLaudosComTamanhoInvalidoTest() throws Exception {
-        mockMvc.perform(get("/v1/laudos").param("size", "101"))
+        mockMvc.perform(get("/v1/laudos").with(ana()).param("size", "101"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.type").value("/LaudoAPI/problems/argumento-invalido"));
     }
 
     @Test
     void listarLaudosComPeriodoInvertidoTest() throws Exception {
-        mockMvc.perform(get("/v1/laudos").param("dataInicio", LocalDate.now().toString()).param("dataFim", LocalDate.now().minusDays(1).toString()))
+        mockMvc.perform(get("/v1/laudos").with(ana()).param("dataInicio", LocalDate.now().toString()).param("dataFim", LocalDate.now().minusDays(1).toString()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.type").value("/LaudoAPI/problems/argumento-invalido"));
     }
 
     @Test
     void listarLaudosComFiltroInvalidoTest() throws Exception {
-        mockMvc.perform(get("/v1/laudos").param("situacao", "XYZ"))
+        mockMvc.perform(get("/v1/laudos").with(ana()).param("situacao", "XYZ"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.errors[0].campo").value("situacao"));
@@ -95,7 +97,7 @@ class LaudoWebControllerTest extends AbstractControllerTest {
     void buscarLaudoTest() throws Exception {
         var idLaudo = buscar(laudoRepository, laudo -> laudo.getProtocolo().equals("LAB-2026-000001")).getId();
 
-        var resposta = mockMvc.perform(get("/v1/laudos/" + idLaudo))
+        var resposta = mockMvc.perform(get("/v1/laudos/" + idLaudo).with(ana()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.laudoId").value(idLaudo.toString()))
                 .andExpect(jsonPath("$.protocolo").value("LAB-2026-000001"))
@@ -111,7 +113,7 @@ class LaudoWebControllerTest extends AbstractControllerTest {
 
     @Test
     void buscarLaudoInexistenteTest() throws Exception {
-        mockMvc.perform(get("/v1/laudos/" + UUID.randomUUID()))
+        mockMvc.perform(get("/v1/laudos/" + UUID.randomUUID()).with(ana()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.title").value("Laudo Não Encontrado!"))
@@ -120,19 +122,19 @@ class LaudoWebControllerTest extends AbstractControllerTest {
 
     @Test
     void buscarLaudoComIdInvalidoTest() throws Exception {
-        mockMvc.perform(get("/v1/laudos/abc"))
+        mockMvc.perform(get("/v1/laudos/abc").with(ana()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.type").value("/LaudoAPI/problems/parametro-invalido"));
     }
 
     @Test
     void salvarLaudoTest() throws Exception {
-        testPostAccepted("/v1/laudos", salvarLaudoRequest.formatted(LocalDate.now().minusDays(1)));
+        testPostAccepted("/v1/laudos", salvarLaudoRequest.formatted(LocalDate.now().minusDays(1)), laboratorio());
     }
 
     @Test
     void salvarLaudoClassificadoTest() throws Exception {
-        mockMvc.perform(post("/v1/laudos")
+        mockMvc.perform(post("/v1/laudos").with(laboratorio())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(salvarLaudoRequest.formatted(LocalDate.now().minusDays(1))))
                 .andExpect(status().isAccepted())
@@ -145,7 +147,7 @@ class LaudoWebControllerTest extends AbstractControllerTest {
     void salvarLaudoReenvioTest() throws Exception {
         var request = salvarLaudoRequest.formatted(LocalDate.now().minusDays(1));
 
-        var primeiraResposta = mockMvc.perform(post("/v1/laudos").contentType(MediaType.APPLICATION_JSON).content(request))
+        var primeiraResposta = mockMvc.perform(post("/v1/laudos").with(laboratorio()).contentType(MediaType.APPLICATION_JSON).content(request))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.reenvio").value(false))
                 .andReturn()
@@ -154,7 +156,7 @@ class LaudoWebControllerTest extends AbstractControllerTest {
 
         var idLaudo = primeiraResposta.replaceAll(".*\"laudoId\":\"([^\"]+)\".*", "$1");
 
-        mockMvc.perform(post("/v1/laudos").contentType(MediaType.APPLICATION_JSON).content(request))
+        mockMvc.perform(post("/v1/laudos").with(laboratorio()).contentType(MediaType.APPLICATION_JSON).content(request))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.laudoId").value(idLaudo))
                 .andExpect(jsonPath("$.situacao").value("CLASSIFICADO"))
@@ -168,10 +170,10 @@ class LaudoWebControllerTest extends AbstractControllerTest {
     void salvarLaudoComDadosDiferentesTest() throws Exception {
         var request = salvarLaudoRequest.formatted(LocalDate.now().minusDays(1));
 
-        mockMvc.perform(post("/v1/laudos").contentType(MediaType.APPLICATION_JSON).content(request))
+        mockMvc.perform(post("/v1/laudos").with(laboratorio()).contentType(MediaType.APPLICATION_JSON).content(request))
                 .andExpect(status().isAccepted());
 
-        mockMvc.perform(post("/v1/laudos").contentType(MediaType.APPLICATION_JSON).content(request.replace("BI_RADS_5", "BI_RADS_4")))
+        mockMvc.perform(post("/v1/laudos").with(laboratorio()).contentType(MediaType.APPLICATION_JSON).content(request.replace("BI_RADS_5", "BI_RADS_4")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.type").value("/LaudoAPI/problems/laudo-ja-recebido"))
@@ -184,14 +186,14 @@ class LaudoWebControllerTest extends AbstractControllerTest {
                 .replace("LAB-2026-009999", "LAB-2026-000001")
                 .replace("\"laboratorioCnes\": \"0000002\"", "\"laboratorioCnes\": \"0000003\"");
 
-        mockMvc.perform(post("/v1/laudos").contentType(MediaType.APPLICATION_JSON).content(request))
+        mockMvc.perform(post("/v1/laudos").with(token(new UsuarioAutenticado("lab.norte", Papel.LABORATORIO, "0000003", "3550308"))).contentType(MediaType.APPLICATION_JSON).content(request))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.reenvio").value(false));
     }
 
     @Test
     void salvarLaudoComCnsCifradoTest() throws Exception {
-        var resposta = mockMvc.perform(post("/v1/laudos").contentType(MediaType.APPLICATION_JSON).content(salvarLaudoRequest.formatted(LocalDate.now().minusDays(1))))
+        var resposta = mockMvc.perform(post("/v1/laudos").with(laboratorio()).contentType(MediaType.APPLICATION_JSON).content(salvarLaudoRequest.formatted(LocalDate.now().minusDays(1))))
                 .andExpect(status().isAccepted())
                 .andReturn()
                 .getResponse()
@@ -208,7 +210,7 @@ class LaudoWebControllerTest extends AbstractControllerTest {
         Assertions.assertTrue(jdbcTemplate.queryForList("select paciente_cns from laudos.laudo", String.class).stream().noneMatch(cns -> cns.matches("\\d{15}")));
         Assertions.assertEquals(0, jdbcTemplate.queryForObject("select count(*) from laudos.laudo where paciente_cns_hash is null", Integer.class));
 
-        var consulta = mockMvc.perform(get("/v1/laudos/" + idLaudo))
+        var consulta = mockMvc.perform(get("/v1/laudos/" + idLaudo).with(ana()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.paciente.cnsMascarado").value("***0003"))
                 .andReturn()
@@ -222,7 +224,7 @@ class LaudoWebControllerTest extends AbstractControllerTest {
     void salvarLaudoComResultadoIncompativelTest() throws Exception {
         var request = salvarLaudoRequest.formatted(LocalDate.now().minusDays(1)).replace("MAMOGRAFIA_RASTREAMENTO", "DNA_HPV");
 
-        mockMvc.perform(post("/v1/laudos")
+        mockMvc.perform(post("/v1/laudos").with(laboratorio())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isBadRequest())

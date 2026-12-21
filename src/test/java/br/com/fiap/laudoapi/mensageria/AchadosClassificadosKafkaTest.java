@@ -99,7 +99,7 @@ class AchadosClassificadosKafkaTest extends AbstractControllerTest {
     private String enviar(String exemplo, int statusEsperado) throws Exception {
         var corpo = Files.readString(Paths.get("exemplos", exemplo));
 
-        var resposta = mockMvc.perform(post("/v1/laudos").contentType(MediaType.APPLICATION_JSON).content(corpo))
+        var resposta = mockMvc.perform(post("/v1/laudos").with(laboratorio()).contentType(MediaType.APPLICATION_JSON).content(corpo))
                 .andExpect(status().is(statusEsperado))
                 .andReturn()
                 .getResponse()

@@ -1,6 +1,8 @@
 package br.com.fiap.laudoapi.core.usecase.laudo.salvar;
 
+import br.com.fiap.laudoapi.core.domain.acesso.EscopoLaudo;
 import br.com.fiap.laudoapi.core.domain.laudo.Laudo;
+import br.com.fiap.laudoapi.core.dto.UsuarioAutenticado;
 import br.com.fiap.laudoapi.core.dto.laudo.LaudoRecebidoDTO;
 import br.com.fiap.laudoapi.core.exceptions.LaudoJaRecebidoException;
 import br.com.fiap.laudoapi.core.gateway.laudo.LaudoGateway;
@@ -19,7 +21,9 @@ public class SalvarLaudoUseCase {
     private final LaudoGateway laudoGateway;
     private final RegraClassificacaoGateway regraClassificacaoGateway;
 
-    public LaudoRecebidoDTO executar(Laudo laudo) {
+    public LaudoRecebidoDTO executar(Laudo laudo, UsuarioAutenticado usuario) {
+        EscopoLaudo.validarEnvio(laudo, usuario);
+
         var laudoExistente = laudoGateway.findByLaboratorioCnesAndProtocolo(laudo.getLaboratorioCnes(), laudo.getProtocolo());
 
         if (laudoExistente.isPresent()) {

@@ -1,6 +1,8 @@
 package br.com.fiap.laudoapi.core.usecase.laudo.listar;
 
+import br.com.fiap.laudoapi.core.domain.acesso.EscopoLaudo;
 import br.com.fiap.laudoapi.core.dto.PaginaDTO;
+import br.com.fiap.laudoapi.core.dto.UsuarioAutenticado;
 import br.com.fiap.laudoapi.core.dto.laudo.FiltroLaudos;
 import br.com.fiap.laudoapi.core.dto.laudo.LaudoDTO;
 import br.com.fiap.laudoapi.core.gateway.laudo.LaudoGateway;
@@ -11,11 +13,11 @@ public class ListarLaudosUseCase {
 
     private final LaudoGateway laudoGateway;
 
-    public PaginaDTO<LaudoDTO> executar(FiltroLaudos filtro, int pagina, int tamanho) {
+    public PaginaDTO<LaudoDTO> executar(FiltroLaudos filtro, int pagina, int tamanho, UsuarioAutenticado usuario) {
         validarPaginacao(pagina, tamanho);
         validarPeriodo(filtro);
 
-        return laudoGateway.listar(filtro, pagina, tamanho).map(LaudoDTO::de);
+        return laudoGateway.listar(EscopoLaudo.restringir(filtro, usuario), pagina, tamanho).map(LaudoDTO::de);
     }
 
     private void validarPaginacao(int pagina, int tamanho) {

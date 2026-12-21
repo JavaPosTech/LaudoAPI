@@ -62,7 +62,7 @@ class CriarVersaoRegrasUseCaseTest extends AbstractTest {
                 ResultadoExame.BI_RADS_3,
                 LocalDate.now());
 
-        var laudoRecebido = salvarLaudoUseCase.executar(laudo);
+        var laudoRecebido = salvarLaudoUseCase.executar(laudo, LAB_CENTRAL);
         var regra = regraClassificacaoRepository.findById(laudoRepository.findById(laudoRecebido.laudoId()).orElseThrow().getRegraId()).orElseThrow();
 
         Assertions.assertEquals(Classificacao.ATENCAO, laudoRecebido.classificacao());

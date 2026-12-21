@@ -24,7 +24,7 @@ class BuscarLaudoUseCaseTest extends AbstractTest {
     void executarTest() {
         var idLaudo = buscar(laudoRepository, laudo -> laudo.getProtocolo().equals("LAB-2026-000001")).getId();
 
-        var laudo = Assertions.assertDoesNotThrow(() -> buscarLaudoUseCase.executar(idLaudo));
+        var laudo = Assertions.assertDoesNotThrow(() -> buscarLaudoUseCase.executar(idLaudo, ANA_ENFERMEIRA));
         Assertions.assertEquals("***0001", laudo.paciente().cnsMascarado());
     }
 
@@ -32,6 +32,6 @@ class BuscarLaudoUseCaseTest extends AbstractTest {
     void executarComLaudoInexistenteTest() {
         var idLaudo = UUID.randomUUID();
 
-        Assertions.assertThrows(LaudoNaoEncontradoException.class, () -> buscarLaudoUseCase.executar(idLaudo));
+        Assertions.assertThrows(LaudoNaoEncontradoException.class, () -> buscarLaudoUseCase.executar(idLaudo, ANA_ENFERMEIRA));
     }
 }

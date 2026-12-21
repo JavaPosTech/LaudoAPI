@@ -1,5 +1,7 @@
 package br.com.fiap.laudoapi.config;
 
+import br.com.fiap.laudoapi.core.dto.UsuarioAutenticado;
+import br.com.fiap.laudoapi.core.enums.Papel;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.serialization.StringDeserializer;
@@ -27,6 +29,12 @@ import java.util.function.Predicate;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @EmbeddedKafka(partitions = 1, topics = {"achados.classificados"})
 public abstract class AbstractTest {
+
+    protected static final UsuarioAutenticado LAB_CENTRAL = new UsuarioAutenticado("lab.central", Papel.LABORATORIO, "0000002", "3550308");
+    protected static final UsuarioAutenticado ANA_ENFERMEIRA = new UsuarioAutenticado("ana.enfermeira", Papel.PROFISSIONAL_UBS, "0000001", "3550308");
+    protected static final UsuarioAutenticado BRUNO_ENFERMEIRO = new UsuarioAutenticado("bruno.enfermeiro", Papel.PROFISSIONAL_UBS, "0000009", "3550308");
+    protected static final UsuarioAutenticado CARLOS_NAVEGADOR = new UsuarioAutenticado("carlos.navegador", Papel.NAVEGADOR, null, "3550308");
+    protected static final UsuarioAutenticado LUCIA_GESTORA = new UsuarioAutenticado("lucia.gestora", Papel.GESTOR, null, "3550308");
 
     @Autowired
     protected EmbeddedKafkaBroker embeddedKafkaBroker;

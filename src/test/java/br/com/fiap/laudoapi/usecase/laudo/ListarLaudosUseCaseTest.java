@@ -20,7 +20,7 @@ class ListarLaudosUseCaseTest extends AbstractTest {
     void executarTest() {
         var filtro = new FiltroLaudos("0000001", null, null, null, null, null, null);
 
-        var pagina = Assertions.assertDoesNotThrow(() -> listarLaudosUseCase.executar(filtro, 0, 1));
+        var pagina = Assertions.assertDoesNotThrow(() -> listarLaudosUseCase.executar(filtro, 0, 1, ANA_ENFERMEIRA));
 
         Assertions.assertEquals(1, pagina.conteudo().size());
         Assertions.assertEquals(2, pagina.totalElementos());
@@ -32,15 +32,15 @@ class ListarLaudosUseCaseTest extends AbstractTest {
     void executarComPaginacaoInvalidaTest() {
         var filtro = new FiltroLaudos(null, null, null, null, null, null, null);
 
-        Assertions.assertThrows(IllegalArgumentException.class, () -> listarLaudosUseCase.executar(filtro, -1, 20));
-        Assertions.assertThrows(IllegalArgumentException.class, () -> listarLaudosUseCase.executar(filtro, 0, 0));
-        Assertions.assertThrows(IllegalArgumentException.class, () -> listarLaudosUseCase.executar(filtro, 0, 101));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> listarLaudosUseCase.executar(filtro, -1, 20, ANA_ENFERMEIRA));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> listarLaudosUseCase.executar(filtro, 0, 0, ANA_ENFERMEIRA));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> listarLaudosUseCase.executar(filtro, 0, 101, ANA_ENFERMEIRA));
     }
 
     @Test
     void executarComPeriodoInvertidoTest() {
         var filtro = new FiltroLaudos(null, null, null, null, null, LocalDate.now(), LocalDate.now().minusDays(1));
 
-        Assertions.assertThrows(IllegalArgumentException.class, () -> listarLaudosUseCase.executar(filtro, 0, 20));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> listarLaudosUseCase.executar(filtro, 0, 20, ANA_ENFERMEIRA));
     }
 }

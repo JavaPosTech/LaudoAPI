@@ -44,7 +44,7 @@ class SalvarLaudoOutboxTest extends AbstractTest {
     @Test
     void executarGravaAchadoCriticoNoOutboxTest() {
         var dataResultado = LocalDate.now().minusDays(1);
-        var laudoRecebido = salvarLaudoUseCase.executar(laudo("LAB-2026-007001", TipoExame.MAMOGRAFIA_RASTREAMENTO, ResultadoExame.BI_RADS_5, dataResultado));
+        var laudoRecebido = salvarLaudoUseCase.executar(laudo("LAB-2026-007001", TipoExame.MAMOGRAFIA_RASTREAMENTO, ResultadoExame.BI_RADS_5, dataResultado), LAB_CENTRAL);
 
         var eventos = eventosDoLaudo(laudoRecebido.laudoId());
 
@@ -87,12 +87,12 @@ class SalvarLaudoOutboxTest extends AbstractTest {
 
     @Test
     void executarGravaTipoPelaClassificacaoTest() {
-        var hsil = salvarLaudoUseCase.executar(laudo("LAB-2026-007002", TipoExame.CITOPATOLOGICO, ResultadoExame.CITOLOGIA_HSIL, LocalDate.now()));
-        var biRads3 = salvarLaudoUseCase.executar(laudo("LAB-2026-007003", TipoExame.MAMOGRAFIA_RASTREAMENTO, ResultadoExame.BI_RADS_3, LocalDate.now()));
-        var maligno = salvarLaudoUseCase.executar(laudo("LAB-2026-007004", TipoExame.ANATOMOPATOLOGICO_MAMA, ResultadoExame.ANATOMOPATOLOGICO_MALIGNO, LocalDate.now()));
-        var hpvNaoDetectado = salvarLaudoUseCase.executar(laudo("LAB-2026-007005", TipoExame.DNA_HPV, ResultadoExame.HPV_NAO_DETECTADO, LocalDate.now()));
-        var benigno = salvarLaudoUseCase.executar(laudo("LAB-2026-007006", TipoExame.ANATOMOPATOLOGICO_COLO, ResultadoExame.ANATOMOPATOLOGICO_BENIGNO, LocalDate.now()));
-        var semRegra = salvarLaudoUseCase.executar(laudo("LAB-2026-007007", TipoExame.MAMOGRAFIA_RASTREAMENTO, ResultadoExame.BI_RADS_5, LocalDate.of(2025, 12, 31)));
+        var hsil = salvarLaudoUseCase.executar(laudo("LAB-2026-007002", TipoExame.CITOPATOLOGICO, ResultadoExame.CITOLOGIA_HSIL, LocalDate.now()), LAB_CENTRAL);
+        var biRads3 = salvarLaudoUseCase.executar(laudo("LAB-2026-007003", TipoExame.MAMOGRAFIA_RASTREAMENTO, ResultadoExame.BI_RADS_3, LocalDate.now()), LAB_CENTRAL);
+        var maligno = salvarLaudoUseCase.executar(laudo("LAB-2026-007004", TipoExame.ANATOMOPATOLOGICO_MAMA, ResultadoExame.ANATOMOPATOLOGICO_MALIGNO, LocalDate.now()), LAB_CENTRAL);
+        var hpvNaoDetectado = salvarLaudoUseCase.executar(laudo("LAB-2026-007005", TipoExame.DNA_HPV, ResultadoExame.HPV_NAO_DETECTADO, LocalDate.now()), LAB_CENTRAL);
+        var benigno = salvarLaudoUseCase.executar(laudo("LAB-2026-007006", TipoExame.ANATOMOPATOLOGICO_COLO, ResultadoExame.ANATOMOPATOLOGICO_BENIGNO, LocalDate.now()), LAB_CENTRAL);
+        var semRegra = salvarLaudoUseCase.executar(laudo("LAB-2026-007007", TipoExame.MAMOGRAFIA_RASTREAMENTO, ResultadoExame.BI_RADS_5, LocalDate.of(2025, 12, 31)), LAB_CENTRAL);
 
         Assertions.assertEquals(List.of("AchadoCritico"), tiposDoLaudo(hsil.laudoId()));
         Assertions.assertEquals(List.of("AchadoAtencao"), tiposDoLaudo(biRads3.laudoId()));
@@ -104,8 +104,8 @@ class SalvarLaudoOutboxTest extends AbstractTest {
 
     @Test
     void executarComReenvioNaoDuplicaEventoTest() {
-        var primeiro = salvarLaudoUseCase.executar(laudo("LAB-2026-007008", TipoExame.MAMOGRAFIA_RASTREAMENTO, ResultadoExame.BI_RADS_5, LocalDate.now()));
-        var reenvio = salvarLaudoUseCase.executar(laudo("LAB-2026-007008", TipoExame.MAMOGRAFIA_RASTREAMENTO, ResultadoExame.BI_RADS_5, LocalDate.now()));
+        var primeiro = salvarLaudoUseCase.executar(laudo("LAB-2026-007008", TipoExame.MAMOGRAFIA_RASTREAMENTO, ResultadoExame.BI_RADS_5, LocalDate.now()), LAB_CENTRAL);
+        var reenvio = salvarLaudoUseCase.executar(laudo("LAB-2026-007008", TipoExame.MAMOGRAFIA_RASTREAMENTO, ResultadoExame.BI_RADS_5, LocalDate.now()), LAB_CENTRAL);
 
         Assertions.assertTrue(reenvio.reenvio());
         Assertions.assertEquals(primeiro.laudoId(), reenvio.laudoId());
@@ -114,7 +114,7 @@ class SalvarLaudoOutboxTest extends AbstractTest {
 
     @Test
     void executarGravaPayloadCifradoTest() {
-        var laudoRecebido = salvarLaudoUseCase.executar(laudo("LAB-2026-007009", TipoExame.MAMOGRAFIA_RASTREAMENTO, ResultadoExame.BI_RADS_5, LocalDate.now()));
+        var laudoRecebido = salvarLaudoUseCase.executar(laudo("LAB-2026-007009", TipoExame.MAMOGRAFIA_RASTREAMENTO, ResultadoExame.BI_RADS_5, LocalDate.now()), LAB_CENTRAL);
 
         entityManager.flush();
 

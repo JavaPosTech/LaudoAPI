@@ -30,6 +30,13 @@ spring:
     error:
       include-stacktrace: never
 
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${ZELO_JWKS_URI:http://localhost:9100/.well-known/jwks.json}
+          issuer-uri: http://gatewayapi:9100
+
   kafka:
     bootstrap-servers: ${KAFKA_SERVIDORES:localhost:9092}
     producer:
@@ -50,6 +57,7 @@ management:
 
 server:
   port: 9101
+  forward-headers-strategy: framework
 
 zelo:
   cns:

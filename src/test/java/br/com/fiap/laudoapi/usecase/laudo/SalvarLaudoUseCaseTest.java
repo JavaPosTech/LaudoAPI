@@ -30,7 +30,7 @@ class SalvarLaudoUseCaseTest extends AbstractTest {
     void executarTest() {
         var laudo = laudo("LAB-2026-008888", TipoExame.MAMOGRAFIA_RASTREAMENTO, ResultadoExame.BI_RADS_5, LocalDate.now().minusDays(1));
 
-        var laudoRecebido = Assertions.assertDoesNotThrow(() -> salvarLaudoUseCase.executar(laudo));
+        var laudoRecebido = Assertions.assertDoesNotThrow(() -> salvarLaudoUseCase.executar(laudo, LAB_CENTRAL));
         Assertions.assertEquals(SituacaoLaudo.CLASSIFICADO, laudoRecebido.situacao());
         Assertions.assertEquals(Classificacao.CRITICO, laudoRecebido.classificacao());
         Assertions.assertFalse(laudoRecebido.reenvio());
@@ -48,7 +48,7 @@ class SalvarLaudoUseCaseTest extends AbstractTest {
     void executarComResultadoDeRotinaTest() {
         var laudo = laudo("LAB-2026-008889", TipoExame.DNA_HPV, ResultadoExame.HPV_NAO_DETECTADO, LocalDate.now().minusDays(1));
 
-        var laudoRecebido = Assertions.assertDoesNotThrow(() -> salvarLaudoUseCase.executar(laudo));
+        var laudoRecebido = Assertions.assertDoesNotThrow(() -> salvarLaudoUseCase.executar(laudo, LAB_CENTRAL));
         Assertions.assertEquals(SituacaoLaudo.CLASSIFICADO, laudoRecebido.situacao());
         Assertions.assertEquals(Classificacao.ROTINA, laudoRecebido.classificacao());
     }
@@ -57,7 +57,7 @@ class SalvarLaudoUseCaseTest extends AbstractTest {
     void executarSemRegraVigenteTest() {
         var laudo = laudo("LAB-2026-008890", TipoExame.MAMOGRAFIA_RASTREAMENTO, ResultadoExame.BI_RADS_5, LocalDate.of(2025, 12, 31));
 
-        var laudoRecebido = Assertions.assertDoesNotThrow(() -> salvarLaudoUseCase.executar(laudo));
+        var laudoRecebido = Assertions.assertDoesNotThrow(() -> salvarLaudoUseCase.executar(laudo, LAB_CENTRAL));
         Assertions.assertEquals(SituacaoLaudo.RECEBIDO, laudoRecebido.situacao());
         Assertions.assertNull(laudoRecebido.classificacao());
 
@@ -81,7 +81,7 @@ class SalvarLaudoUseCaseTest extends AbstractTest {
                 ResultadoExame.BI_RADS_5,
                 laudoGravado.getDataResultado());
 
-        var laudoRecebido = Assertions.assertDoesNotThrow(() -> salvarLaudoUseCase.executar(laudo));
+        var laudoRecebido = Assertions.assertDoesNotThrow(() -> salvarLaudoUseCase.executar(laudo, LAB_CENTRAL));
         Assertions.assertTrue(laudoRecebido.reenvio());
         Assertions.assertEquals(laudoGravado.getId(), laudoRecebido.laudoId());
         Assertions.assertEquals(totalLaudos, laudoRepository.count());
@@ -97,7 +97,7 @@ class SalvarLaudoUseCaseTest extends AbstractTest {
                 ResultadoExame.BI_RADS_4,
                 LocalDate.now().minusDays(3));
 
-        var excecao = Assertions.assertThrows(LaudoJaRecebidoException.class, () -> salvarLaudoUseCase.executar(laudo));
+        var excecao = Assertions.assertThrows(LaudoJaRecebidoException.class, () -> salvarLaudoUseCase.executar(laudo, LAB_CENTRAL));
         Assertions.assertEquals("O protocolo LAB-2026-000001 do laboratório 0000002 já foi recebido com dados diferentes!", excecao.getMessage());
     }
 
