@@ -16,7 +16,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status 202\", function () { pm.response.to.have.status(202); });"
+                  "pm.test(\"Status 202\", function () { pm.response.to.have.status(202); });",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set(\"laudoId\", pm.response.json().laudoId); }"
                 ]
               }
             }
@@ -47,6 +48,64 @@
                   "language": "json"
                 }
               }
+            }
+          }
+        },
+        {
+          "name": "Busca o laudo recebido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/laudos/{{laudoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "laudos",
+                "{{laudoId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Busca laudo inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/laudos/00000000-0000-0000-0000-000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "laudos",
+                "00000000-0000-0000-0000-000000000000"
+              ]
             }
           }
         }
@@ -158,6 +217,10 @@
     {
       "key": "baseUrl",
       "value": "http://localhost:9101"
+    },
+    {
+      "key": "laudoId",
+      "value": ""
     }
   ]
 }

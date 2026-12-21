@@ -1,6 +1,7 @@
 package br.com.fiap.laudoapi.infra.handler;
 
 import br.com.fiap.laudoapi.core.exceptions.LaudoJaRecebidoException;
+import br.com.fiap.laudoapi.core.exceptions.LaudoNaoEncontradoException;
 import br.com.fiap.laudoapi.infra.handler.dto.ErrorResponseDTO;
 import br.com.fiap.laudoapi.infra.handler.dto.MethodArgumentNotValidResponseDTO;
 import jakarta.persistence.EntityNotFoundException;
@@ -101,6 +102,19 @@ public class GlobalExceptionHandler {
                 pHttpServletRequest.getRequestURI(),
                 "/LaudoAPI/problems/recurso-nao-encontrado",
                 "O endpoint informado não existe!");
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
+    @ExceptionHandler(LaudoNaoEncontradoException.class)
+    public ResponseEntity<ErrorResponseDTO> handleLaudoNaoEncontradoException(LaudoNaoEncontradoException ex, HttpServletRequest pHttpServletRequest) {
+
+        var response = new ErrorResponseDTO(
+                HttpStatus.NOT_FOUND.value(),
+                "Laudo Não Encontrado!",
+                pHttpServletRequest.getRequestURI(),
+                "/LaudoAPI/problems/laudo-nao-encontrado",
+                ex.getMessage());
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }

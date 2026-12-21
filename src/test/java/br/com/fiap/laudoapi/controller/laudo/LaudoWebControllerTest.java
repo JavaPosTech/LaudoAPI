@@ -1,25 +1,70 @@
 package br.com.fiap.laudoapi.controller.laudo;
 
 import br.com.fiap.laudoapi.config.AbstractControllerTest;
+import br.com.fiap.laudoapi.infra.adapter.database.repository.laudo.LaudoRepository;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.LocalDate;
+import java.util.UUID;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 class LaudoWebControllerTest extends AbstractControllerTest {
 
     private String salvarLaudoRequest;
 
+    @Autowired
+    private LaudoRepository laudoRepository;
+
     @BeforeEach
     void setUp() throws IOException {
         if (salvarLaudoRequest == null) {
             salvarLaudoRequest = new String(Files.readAllBytes(Paths.get("src/test/resources/requests/laudo/salvarLaudoRequest.json")));
         }
+    }
+
+    @Test
+    void buscarLaudoTest() throws Exception {
+        var idLaudo = buscar(laudoRepository, laudo -> laudo.getProtocolo().equals("LAB-2026-000001")).getId();
+
+        var resposta = mockMvc.perform(get("/v1/laudos/" + idLaudo))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.laudoId").value(idLaudo.toString()))
+                .andExpect(jsonPath("$.protocolo").value("LAB-2026-000001"))
+                .andExpect(jsonPath("$.linhaCuidado").value("MAMA"))
+                .andExpect(jsonPath("$.paciente.cnsMascarado").value("***0001"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        Assertions.assertFalse(resposta.contains("700000000000001"));
+        Assertions.assertTrue(resposta.contains("***0001"));
+    }
+
+    @Test
+    void buscarLaudoInexistenteTest() throws Exception {
+        mockMvc.perform(get("/v1/laudos/" + UUID.randomUUID()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.title").value("Laudo Não Encontrado!"))
+                .andExpect(jsonPath("$.type").value("/LaudoAPI/problems/laudo-nao-encontrado"));
+    }
+
+    @Test
+    void buscarLaudoComIdInvalidoTest() throws Exception {
+        mockMvc.perform(get("/v1/laudos/abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("/LaudoAPI/problems/parametro-invalido"));
     }
 
     @Test
