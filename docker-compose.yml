@@ -70,6 +70,8 @@ services:
       DATABASE_NAME: ${DATABASE_NAME}
       DATABASE_USER: ${DATABASE_USER}
       DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      CNS_CHAVE: ${CNS_CHAVE}
+      CNS_CHAVE_HASH: ${CNS_CHAVE_HASH}
     volumes:
       - ./logs:/app/logs
     restart: unless-stopped
