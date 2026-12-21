@@ -87,6 +87,15 @@ public class Laudo {
         );
     }
 
+    public boolean mesmoConteudo(Laudo outro) {
+        return paciente.cns().equals(outro.paciente.cns())
+                && paciente.municipioIbge().equals(outro.paciente.municipioIbge())
+                && paciente.unidadeReferenciaCnes().equals(outro.paciente.unidadeReferenciaCnes())
+                && tipoExame == outro.tipoExame
+                && resultado == outro.resultado
+                && dataResultado.equals(outro.dataResultado);
+    }
+
     public void classificar(RegraClassificacao regra, LocalDateTime agora) {
         if (situacao != SituacaoLaudo.RECEBIDO) {
             throw new IllegalArgumentException("O laudo " + protocolo + " já foi classificado!");

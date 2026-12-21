@@ -9,7 +9,7 @@ import java.util.UUID;
 
 public interface LaudoGateway {
 
-    boolean existsByLaboratorioCnesAndProtocolo(String laboratorioCnes, String protocolo);
+    Optional<Laudo> findByLaboratorioCnesAndProtocolo(String laboratorioCnes, String protocolo);
 
     Optional<Laudo> findById(UUID id);
 

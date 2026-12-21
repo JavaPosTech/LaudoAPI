@@ -33,6 +33,7 @@ class SalvarLaudoUseCaseTest extends AbstractTest {
         var laudoRecebido = Assertions.assertDoesNotThrow(() -> salvarLaudoUseCase.executar(laudo));
         Assertions.assertEquals(SituacaoLaudo.CLASSIFICADO, laudoRecebido.situacao());
         Assertions.assertEquals(Classificacao.CRITICO, laudoRecebido.classificacao());
+        Assertions.assertFalse(laudoRecebido.reenvio());
 
         var laudoGravado = laudoRepository.findById(laudoRecebido.laudoId()).orElseThrow();
 
@@ -69,16 +70,35 @@ class SalvarLaudoUseCaseTest extends AbstractTest {
     }
 
     @Test
-    void executarComLaudoJaRecebidoTest() {
+    void executarComReenvioTest() {
+        var laudoGravado = buscar(laudoRepository, laudo -> laudo.getProtocolo().equals("LAB-2026-000001"));
+        var totalLaudos = laudoRepository.count();
         var laudo = Laudo.receber(
                 "LAB-2026-000001",
                 "0000002",
                 new Paciente("700000000000001", "3550308", "0000001"),
                 TipoExame.MAMOGRAFIA_RASTREAMENTO,
                 ResultadoExame.BI_RADS_5,
+                laudoGravado.getDataResultado());
+
+        var laudoRecebido = Assertions.assertDoesNotThrow(() -> salvarLaudoUseCase.executar(laudo));
+        Assertions.assertTrue(laudoRecebido.reenvio());
+        Assertions.assertEquals(laudoGravado.getId(), laudoRecebido.laudoId());
+        Assertions.assertEquals(totalLaudos, laudoRepository.count());
+    }
+
+    @Test
+    void executarComLaudoJaRecebidoTest() {
+        var laudo = Laudo.receber(
+                "LAB-2026-000001",
+                "0000002",
+                new Paciente("700000000000001", "3550308", "0000001"),
+                TipoExame.MAMOGRAFIA_RASTREAMENTO,
+                ResultadoExame.BI_RADS_4,
                 LocalDate.now().minusDays(3));
 
-        Assertions.assertThrows(LaudoJaRecebidoException.class, () -> salvarLaudoUseCase.executar(laudo));
+        var excecao = Assertions.assertThrows(LaudoJaRecebidoException.class, () -> salvarLaudoUseCase.executar(laudo));
+        Assertions.assertEquals("O protocolo LAB-2026-000001 do laboratório 0000002 já foi recebido com dados diferentes!", excecao.getMessage());
     }
 
     private Laudo laudo(String protocolo, TipoExame tipoExame, ResultadoExame resultado, LocalDate dataResultado) {

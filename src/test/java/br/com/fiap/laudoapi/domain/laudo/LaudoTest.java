@@ -66,6 +66,30 @@ class LaudoTest extends AbstractTest {
     }
 
     @Test
+    void mesmoConteudoTest() {
+        var laudo = laudoBiRads5();
+        var mesmoLaudo = laudoBiRads5();
+        var outroResultado = Laudo.receber(
+                "LAB-2026-000123",
+                "0000002",
+                new Paciente("700000000000003", "3550308", "0000001"),
+                TipoExame.MAMOGRAFIA_RASTREAMENTO,
+                ResultadoExame.BI_RADS_4,
+                LocalDate.now());
+        var outraPaciente = Laudo.receber(
+                "LAB-2026-000123",
+                "0000002",
+                new Paciente("700000000000009", "3550308", "0000001"),
+                TipoExame.MAMOGRAFIA_RASTREAMENTO,
+                ResultadoExame.BI_RADS_5,
+                LocalDate.now());
+
+        Assertions.assertTrue(laudo.mesmoConteudo(mesmoLaudo));
+        Assertions.assertFalse(laudo.mesmoConteudo(outroResultado));
+        Assertions.assertFalse(laudo.mesmoConteudo(outraPaciente));
+    }
+
+    @Test
     void classificarTest() {
         var agora = LocalDateTime.now();
         var laudo = laudoBiRads5();

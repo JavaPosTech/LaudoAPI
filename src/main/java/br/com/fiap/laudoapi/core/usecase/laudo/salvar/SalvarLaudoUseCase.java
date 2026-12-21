@@ -20,9 +20,10 @@ public class SalvarLaudoUseCase {
     private final RegraClassificacaoGateway regraClassificacaoGateway;
 
     public LaudoRecebidoDTO executar(Laudo laudo) {
-        if (laudoGateway.existsByLaboratorioCnesAndProtocolo(laudo.getLaboratorioCnes(), laudo.getProtocolo())) {
-            log.warn("Laudo já recebido! Laboratório: {} | Protocolo: {}", laudo.getLaboratorioCnes(), laudo.getProtocolo());
-            throw new LaudoJaRecebidoException("O laudo " + laudo.getProtocolo() + " do laboratório " + laudo.getLaboratorioCnes() + " já foi recebido!");
+        var laudoExistente = laudoGateway.findByLaboratorioCnesAndProtocolo(laudo.getLaboratorioCnes(), laudo.getProtocolo());
+
+        if (laudoExistente.isPresent()) {
+            return reenviar(laudoExistente.get(), laudo);
         }
 
         regraClassificacaoGateway.findVigente(laudo.getTipoExame(), laudo.getResultado(), laudo.getDataResultado())
@@ -34,6 +35,17 @@ public class SalvarLaudoUseCase {
 
         log.info("Laudo recebido! ID: {} | Exame: {} | Resultado: {} | Classificação: {}", laudoSalvo.getId(), laudoSalvo.getTipoExame(), laudoSalvo.getResultado(), laudoSalvo.getClassificacao());
 
-        return new LaudoRecebidoDTO(laudoSalvo.getId(), laudoSalvo.getSituacao(), laudoSalvo.getClassificacao());
+        return LaudoRecebidoDTO.de(laudoSalvo, false);
+    }
+
+    private LaudoRecebidoDTO reenviar(Laudo laudoGravado, Laudo laudoRecebido) {
+        if (!laudoGravado.mesmoConteudo(laudoRecebido)) {
+            log.warn("Protocolo repetido com dados diferentes! Laboratório: {} | Protocolo: {} | Laudo gravado: {}", laudoRecebido.getLaboratorioCnes(), laudoRecebido.getProtocolo(), laudoGravado.getId());
+            throw new LaudoJaRecebidoException("O protocolo " + laudoRecebido.getProtocolo() + " do laboratório " + laudoRecebido.getLaboratorioCnes() + " já foi recebido com dados diferentes!");
+        }
+
+        log.info("Reenvio de laudo já recebido! ID: {} | Laboratório: {} | Protocolo: {}", laudoGravado.getId(), laudoGravado.getLaboratorioCnes(), laudoGravado.getProtocolo());
+
+        return LaudoRecebidoDTO.de(laudoGravado, true);
     }
 }

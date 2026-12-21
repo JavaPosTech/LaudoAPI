@@ -134,6 +134,54 @@ class LaudoWebControllerTest extends AbstractControllerTest {
     }
 
     @Test
+    void salvarLaudoReenvioTest() throws Exception {
+        var request = salvarLaudoRequest.formatted(LocalDate.now().minusDays(1));
+
+        var primeiraResposta = mockMvc.perform(post("/v1/laudos").contentType(MediaType.APPLICATION_JSON).content(request))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.reenvio").value(false))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        var idLaudo = primeiraResposta.replaceAll(".*\"laudoId\":\"([^\"]+)\".*", "$1");
+
+        mockMvc.perform(post("/v1/laudos").contentType(MediaType.APPLICATION_JSON).content(request))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.laudoId").value(idLaudo))
+                .andExpect(jsonPath("$.situacao").value("CLASSIFICADO"))
+                .andExpect(jsonPath("$.classificacao").value("CRITICO"))
+                .andExpect(jsonPath("$.reenvio").value(true));
+
+        Assertions.assertEquals(1, laudoRepository.findAll().stream().filter(laudo -> laudo.getProtocolo().equals("LAB-2026-009999")).count());
+    }
+
+    @Test
+    void salvarLaudoComDadosDiferentesTest() throws Exception {
+        var request = salvarLaudoRequest.formatted(LocalDate.now().minusDays(1));
+
+        mockMvc.perform(post("/v1/laudos").contentType(MediaType.APPLICATION_JSON).content(request))
+                .andExpect(status().isAccepted());
+
+        mockMvc.perform(post("/v1/laudos").contentType(MediaType.APPLICATION_JSON).content(request.replace("BI_RADS_5", "BI_RADS_4")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.type").value("/LaudoAPI/problems/laudo-ja-recebido"))
+                .andExpect(jsonPath("$.detail").value("O protocolo LAB-2026-009999 do laboratório 0000002 já foi recebido com dados diferentes!"));
+    }
+
+    @Test
+    void salvarLaudoDeOutroLaboratorioTest() throws Exception {
+        var request = salvarLaudoRequest.formatted(LocalDate.now().minusDays(1))
+                .replace("LAB-2026-009999", "LAB-2026-000001")
+                .replace("\"laboratorioCnes\": \"0000002\"", "\"laboratorioCnes\": \"0000003\"");
+
+        mockMvc.perform(post("/v1/laudos").contentType(MediaType.APPLICATION_JSON).content(request))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.reenvio").value(false));
+    }
+
+    @Test
     void salvarLaudoComResultadoIncompativelTest() throws Exception {
         var request = salvarLaudoRequest.formatted(LocalDate.now().minusDays(1)).replace("MAMOGRAFIA_RASTREAMENTO", "DNA_HPV");
 

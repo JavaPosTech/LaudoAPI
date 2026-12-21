@@ -26,8 +26,8 @@ public class LaudoJpaGateway implements LaudoGateway {
 
     @Override
     @Transactional(readOnly = true)
-    public boolean existsByLaboratorioCnesAndProtocolo(String laboratorioCnes, String protocolo) {
-        return laudoRepository.existsByLaboratorioCnesAndProtocolo(laboratorioCnes, protocolo);
+    public Optional<Laudo> findByLaboratorioCnesAndProtocolo(String laboratorioCnes, String protocolo) {
+        return laudoRepository.findByLaboratorioCnesAndProtocolo(laboratorioCnes, protocolo).map(LaudoMapper::toDomain);
     }
 
     @Override

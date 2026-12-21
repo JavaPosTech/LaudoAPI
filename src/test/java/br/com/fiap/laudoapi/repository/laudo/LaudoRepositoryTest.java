@@ -26,9 +26,11 @@ class LaudoRepositoryTest extends AbstractTest {
     private LaudoRepository laudoRepository;
 
     @Test
-    void existsByLaboratorioCnesAndProtocoloTest() {
-        var existe = Assertions.assertDoesNotThrow(() -> laudoRepository.existsByLaboratorioCnesAndProtocolo("0000002", "LAB-2026-000001"));
-        Assertions.assertTrue(existe);
+    void findByLaboratorioCnesAndProtocoloTest() {
+        var laudo = Assertions.assertDoesNotThrow(() -> laudoRepository.findByLaboratorioCnesAndProtocolo("0000002", "LAB-2026-000001"));
+
+        Assertions.assertTrue(laudo.isPresent());
+        Assertions.assertTrue(laudoRepository.findByLaboratorioCnesAndProtocolo("0000003", "LAB-2026-000001").isEmpty());
     }
 
     @Test

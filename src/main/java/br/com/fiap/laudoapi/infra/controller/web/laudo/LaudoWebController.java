@@ -49,7 +49,13 @@ public class LaudoWebController {
 
     @PostMapping
     @Operation(summary = "Recebe um laudo de exame", description = "Valida, classifica pela regra vigente na data do resultado e grava o laudo. Responde 202 porque a publicação do achado é assíncrona. Sem regra vigente, o laudo fica RECEBIDO, sem classificação.")
+    @ApiResponse(responseCode = "202", description = "Laudo novo recebido e classificado", content = @Content(schema = @Schema(implementation = LaudoRecebidoDTO.class)))
+    @ApiResponse(responseCode = "200", description = "Reenvio idêntico de um laudo já recebido: devolve o laudo gravado, sem gravar de novo", content = @Content(schema = @Schema(implementation = LaudoRecebidoDTO.class)))
+    @ApiResponse(responseCode = "400", description = "Campo ausente ou fora do formato, ou resultado incompatível com o exame", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    @ApiResponse(responseCode = "409", description = "Mesmo protocolo do mesmo laboratório com dados diferentes", content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     public ResponseEntity<LaudoRecebidoDTO> salvarLaudo(@RequestBody @Valid LaudoRequest request) {
-        return ResponseEntity.accepted().body(laudoController.salvarLaudo(LaudoMapper.toDomain(request)));
+        var laudoRecebido = laudoController.salvarLaudo(LaudoMapper.toDomain(request));
+
+        return laudoRecebido.reenvio() ? ResponseEntity.ok(laudoRecebido) : ResponseEntity.accepted().body(laudoRecebido);
     }
 }
