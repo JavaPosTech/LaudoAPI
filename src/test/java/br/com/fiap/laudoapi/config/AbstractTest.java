@@ -1,6 +1,5 @@
 package br.com.fiap.laudoapi.config;
 
-import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.serialization.StringDeserializer;
@@ -12,13 +11,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.test.EmbeddedKafkaBroker;
 import org.springframework.kafka.test.context.EmbeddedKafka;
+import org.springframework.kafka.test.utils.KafkaTestUtils;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -41,10 +40,7 @@ public abstract class AbstractTest {
     }
 
     protected List<ConsumerRecord<String, String>> mensagens(String topico, String chave) {
-        var propriedades = Map.<String, Object>of(
-                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, embeddedKafkaBroker.getBrokersAsString(),
-                ConsumerConfig.GROUP_ID_CONFIG, "teste-" + UUID.randomUUID(),
-                ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
+        var propriedades = KafkaTestUtils.consumerProps(embeddedKafkaBroker, "teste-" + UUID.randomUUID(), false);
 
         try (var consumidor = new DefaultKafkaConsumerFactory<>(propriedades, new StringDeserializer(), new StringDeserializer()).createConsumer()) {
             var particoes = consumidor.partitionsFor(topico, Duration.ofSeconds(10))
