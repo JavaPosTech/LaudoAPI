@@ -22,4 +22,13 @@ public record Paciente(
             throw new IllegalArgumentException("A unidade de referência do paciente é obrigatória!");
         }
     }
+
+    public String cnsMascarado() {
+        return "***" + cns.substring(Math.max(0, cns.length() - 4));
+    }
+
+    @Override
+    public String toString() {
+        return "Paciente[cns=" + cnsMascarado() + ", municipioIbge=" + municipioIbge + ", unidadeReferenciaCnes=" + unidadeReferenciaCnes + "]";
+    }
 }
