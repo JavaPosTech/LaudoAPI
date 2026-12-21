@@ -22,7 +22,7 @@ public record ErrorResponseDTO(
         @Schema(example = "/LaudoAPI/problems/laudo-ja-recebido")
         URI type,
 
-        @Schema(example = "O laudo LAB-2026-000123 do laboratório 0000002 já foi recebido!")
+        @Schema(example = "O protocolo LAB-2026-000123 do laboratório 0000002 já foi recebido com dados diferentes!")
         String detail,
 
         Object errors,

@@ -2,7 +2,9 @@ package br.com.fiap.laudoapi.infra.adapter.mapper.laudo;
 
 import br.com.fiap.laudoapi.core.domain.laudo.Laudo;
 import br.com.fiap.laudoapi.core.domain.laudo.Paciente;
+import br.com.fiap.laudoapi.core.dto.laudo.FiltroLaudos;
 import br.com.fiap.laudoapi.infra.adapter.database.entity.laudo.LaudoEntity;
+import br.com.fiap.laudoapi.infra.controller.dto.laudo.FiltroLaudosRequest;
 import br.com.fiap.laudoapi.infra.controller.dto.laudo.LaudoRequest;
 
 public class LaudoMapper {
@@ -23,6 +25,18 @@ public class LaudoMapper {
                 request.tipoExame(),
                 request.resultado(),
                 request.dataResultado()
+        );
+    }
+
+    public static FiltroLaudos toFiltro(FiltroLaudosRequest request) {
+        return new FiltroLaudos(
+                request.unidade(),
+                request.municipio(),
+                request.laboratorio(),
+                request.situacao(),
+                request.classificacao(),
+                request.dataInicio(),
+                request.dataFim()
         );
     }
 
