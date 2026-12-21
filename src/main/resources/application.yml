@@ -39,6 +39,11 @@ management:
 server:
   port: 9101
 
+zelo:
+  cns:
+    chave: ${CNS_CHAVE}
+    chave-hash: ${CNS_CHAVE_HASH}
+
 ---
 
 spring:
@@ -54,6 +59,11 @@ spring:
 logging:
   level:
     org.hibernate.SQL: DEBUG
+
+zelo:
+  cns:
+    chave: ${CNS_CHAVE:tiCqO+nhbm7RwV2IaHN4NF+Gp3NInq7imjmAxrcrNpA=}
+    chave-hash: ${CNS_CHAVE_HASH:Pmc+WzQSBDdDY+3sl2yFSEkry7M6njs1qpIofUfl5z0=}
 
 ---
 
@@ -71,3 +81,8 @@ spring:
 
   flyway:
     locations: classpath:db/migration,classpath:db/test
+
+zelo:
+  cns:
+    chave: 2cP8JS7Y2Gav+0ggZhhQ73DDVMq7e79oqR6F45ONHfQ=
+    chave-hash: mwTtGr3oVier5ILiUdKZZVTHrHu96XueSnvN29P48bg=
