@@ -23,6 +23,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -33,6 +34,7 @@ import java.util.List;
 @Tag(name = "Regras", description = "Tabela de regras que classifica cada resultado de exame")
 public class RegraWebController {
 
+    private final Clock clock;
     private final RegraController regraController;
 
     @GetMapping
@@ -44,7 +46,7 @@ public class RegraWebController {
             @Parameter(description = "Data de vigência no formato yyyy-MM-dd", example = "2026-12-01")
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data
     ) {
-        return ResponseEntity.ok(regraController.listarRegras(data != null ? data : LocalDate.now()));
+        return ResponseEntity.ok(regraController.listarRegras(data != null ? data : LocalDate.now(clock)));
     }
 
     @PostMapping("/versoes")

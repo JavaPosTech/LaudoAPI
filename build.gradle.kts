@@ -87,6 +87,7 @@ tasks.named<JavaExec>("bootRun") {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    systemProperty("user.timezone", "America/Sao_Paulo")
     finalizedBy(tasks.jacocoTestReport)
 }
 
