@@ -1,19 +1,16 @@
 package br.com.fiap.laudoapi.domain.regra;
 
-import br.com.fiap.laudoapi.config.AbstractTest;
 import br.com.fiap.laudoapi.core.domain.regra.RegraClassificacao;
 import br.com.fiap.laudoapi.core.enums.Classificacao;
 import br.com.fiap.laudoapi.core.enums.ResultadoExame;
 import br.com.fiap.laudoapi.core.enums.TipoExame;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDate;
 import java.util.UUID;
 
-@SpringBootTest
-class RegraClassificacaoTest extends AbstractTest {
+class RegraClassificacaoTest {
 
     @Test
     void vigenteEmTest() {

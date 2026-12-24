@@ -1,0 +1,64 @@
+{
+  "resourceType": "DiagnosticReport",
+  "contained": [
+    {
+      "resourceType": "Patient",
+      "id": "paciente",
+      "identifier": [
+        {
+          "system": "http://rnds.saude.gov.br/fhir/r4/NamingSystem/cns",
+          "value": "700000000000010"
+        }
+      ],
+      "address": [
+        {
+          "city": "3550308"
+        }
+      ],
+      "generalPractitioner": [
+        {
+          "identifier": {
+            "system": "http://rnds.saude.gov.br/fhir/r4/NamingSystem/cnes",
+            "value": "0000001"
+          }
+        }
+      ]
+    }
+  ],
+  "identifier": [
+    {
+      "value": "LAB-2026-000125"
+    }
+  ],
+  "status": "final",
+  "code": {
+    "coding": [
+      {
+        "system": "urn:zelo:CodeSystem:tipo-exame",
+        "code": "MAMOGRAFIA_DIAGNOSTICA"
+      }
+    ]
+  },
+  "subject": {
+    "reference": "#paciente"
+  },
+  "issued": "2026-12-20T10:30:00-03:00",
+  "performer": [
+    {
+      "identifier": {
+        "system": "http://rnds.saude.gov.br/fhir/r4/NamingSystem/cnes",
+        "value": "0000002"
+      }
+    }
+  ],
+  "conclusionCode": [
+    {
+      "coding": [
+        {
+          "system": "urn:zelo:CodeSystem:resultado-exame",
+          "code": "BI_RADS_4"
+        }
+      ]
+    }
+  ]
+}

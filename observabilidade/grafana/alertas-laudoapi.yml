@@ -1,0 +1,41 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: laudoapi
+    folder: Zelo
+    interval: 1m
+    rules:
+      - uid: laudoapi-outbox-pendentes
+        title: LaudoAPI - eventos parados no outbox
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: max(zelo_outbox_pendentes)
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 50
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          servico: laudoapi
+          severidade: alta
+        annotations:
+          summary: Mais de 50 achados aguardando publicação no Kafka há 5 minutos
+          description: "A LaudoAPI tem {{ $values.A.Value }} eventos PENDENTE no outbox. Confira se o Kafka (zelo-kafka) está no ar e o log do PublicadorOutboxAgendador. Eventos que esgotarem as 10 tentativas vão para FALHA e voltam com POST /v1/admin/outbox/reprocessar."

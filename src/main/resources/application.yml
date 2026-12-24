@@ -30,14 +30,56 @@ spring:
     error:
       include-stacktrace: never
 
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${ZELO_JWKS_URI:http://localhost:9100/.well-known/jwks.json}
+          issuer-uri: http://gatewayapi:9100
+
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVIDORES:localhost:9092}
+    template:
+      observation-enabled: true
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 15000
+
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_ENDPOINT:http://localhost:4318/v1/traces}
 
 server:
   port: 9101
+  forward-headers-strategy: framework
+
+zelo:
+  cns:
+    chave: ${CNS_CHAVE}
+    chave-hash: ${CNS_CHAVE_HASH}
+  kafka:
+    topicos:
+      achados: achados.classificados
+  outbox:
+    intervalo: PT2S
+  agendamentos:
+    ativos: true
 
 ---
 
@@ -55,6 +97,11 @@ logging:
   level:
     org.hibernate.SQL: DEBUG
 
+zelo:
+  cns:
+    chave: ${CNS_CHAVE:tiCqO+nhbm7RwV2IaHN4NF+Gp3NInq7imjmAxrcrNpA=}
+    chave-hash: ${CNS_CHAVE_HASH:Pmc+WzQSBDdDY+3sl2yFSEkry7M6njs1qpIofUfl5z0=}
+
 ---
 
 spring:
@@ -71,3 +118,18 @@ spring:
 
   flyway:
     locations: classpath:db/migration,classpath:db/test
+
+  kafka:
+    bootstrap-servers: ${spring.embedded.kafka.brokers}
+
+management:
+  tracing:
+    export:
+      enabled: false
+
+zelo:
+  agendamentos:
+    ativos: false
+  cns:
+    chave: 2cP8JS7Y2Gav+0ggZhhQ73DDVMq7e79oqR6F45ONHfQ=
+    chave-hash: mwTtGr3oVier5ILiUdKZZVTHrHu96XueSnvN29P48bg=

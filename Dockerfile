@@ -16,4 +16,4 @@ COPY --from=builder /app/build/libs/*.jar LaudoAPI.jar
 
 EXPOSE 9101
 
-ENTRYPOINT ["java", "-jar", "LaudoAPI.jar"]
+ENTRYPOINT ["java", "-Duser.timezone=America/Sao_Paulo", "-jar", "LaudoAPI.jar"]
