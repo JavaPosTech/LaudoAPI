@@ -13,4 +13,6 @@ public interface EventoOutboxGateway {
     void marcarPublicado(UUID id, LocalDateTime quando);
 
     void registrarFalha(UUID id, String erro, LocalDateTime agora);
+
+    int reprocessarFalhas();
 }

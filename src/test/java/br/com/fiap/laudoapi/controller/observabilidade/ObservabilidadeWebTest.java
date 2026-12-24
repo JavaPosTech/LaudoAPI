@@ -53,6 +53,21 @@ class ObservabilidadeWebTest extends AbstractControllerTest {
                 .andExpect(content().string(Matchers.containsString("classificacao=\"ROTINA\"")));
     }
 
+    @Test
+    void outboxPendentesTest() throws Exception {
+        var antes = meterRegistry.get("zelo.outbox.pendentes").gauge().value();
+        var laudo = Files.readString(Paths.get("exemplos", "laudo-birads5-maria.json"));
+
+        mockMvc.perform(post("/v1/laudos").with(laboratorio()).contentType(MediaType.APPLICATION_JSON).content(laudo))
+                .andExpect(status().isAccepted());
+
+        Assertions.assertEquals(antes + 1, meterRegistry.get("zelo.outbox.pendentes").gauge().value());
+
+        mockMvc.perform(get("/actuator/prometheus"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(Matchers.containsString("zelo_outbox_pendentes ")));
+    }
+
     private double contador(String tipoExame, String classificacao) {
         var contador = meterRegistry.find("zelo.laudos.recebidos").tag("tipo_exame", tipoExame).tag("classificacao", classificacao).counter();
 

@@ -17,6 +17,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -39,7 +40,13 @@ class LaudoRepositoryTest extends AbstractTest {
 
     @Test
     void findAllComSpecificationTest() {
-        var dataResultado = LocalDate.now().minusDays(20);
+        var dataResultado = laudoRepository.findAll()
+                .stream()
+                .map(LaudoEntity::getDataResultado)
+                .min(Comparator.naturalOrder())
+                .orElse(LocalDate.now())
+                .minusDays(20);
+
         var idLaudo = laudoRepository.save(laudoDeOutraUnidade(dataResultado)).getId();
 
         var filtros = List.of(

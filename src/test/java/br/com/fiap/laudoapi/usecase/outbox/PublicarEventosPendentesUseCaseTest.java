@@ -10,10 +10,12 @@ import br.com.fiap.laudoapi.core.usecase.laudo.salvar.SalvarLaudoUseCase;
 import br.com.fiap.laudoapi.core.usecase.outbox.publicar.PublicarEventosPendentesUseCase;
 import br.com.fiap.laudoapi.infra.adapter.database.entity.outbox.EventoOutboxEntity;
 import br.com.fiap.laudoapi.infra.adapter.database.repository.outbox.EventoOutboxRepository;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -21,6 +23,12 @@ import java.util.UUID;
 
 @SpringBootTest
 class PublicarEventosPendentesUseCaseTest extends AbstractTest {
+
+    @Autowired
+    private JsonMapper jsonMapper;
+
+    @Autowired
+    private EntityManager entityManager;
 
     @Autowired
     private SalvarLaudoUseCase salvarLaudoUseCase;
@@ -48,10 +56,17 @@ class PublicarEventosPendentesUseCaseTest extends AbstractTest {
         Assertions.assertEquals(payloadGravado, mensagens.getFirst().value());
         Assertions.assertNull(mensagens.getFirst().headers().lastHeader("__TypeId__"));
 
+        entityManager.flush();
+        entityManager.clear();
+
         var evento = eventoDoLaudo(laudoId);
 
         Assertions.assertEquals(SituacaoEvento.PUBLICADO, evento.getSituacao());
         Assertions.assertNotNull(evento.getDataPublicacao());
+        Assertions.assertTrue(payloadGravado.contains("700000000000004"));
+        Assertions.assertFalse(evento.getPayload().contains("700000000000004"));
+        Assertions.assertEquals("***0004", jsonMapper.readTree(evento.getPayload()).get("paciente").get("cns").asString());
+        Assertions.assertEquals(laudoId.toString(), jsonMapper.readTree(evento.getPayload()).get("laudoId").asString());
     }
 
     @Test

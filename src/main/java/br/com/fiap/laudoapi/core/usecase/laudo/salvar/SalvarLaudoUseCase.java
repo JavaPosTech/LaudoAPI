@@ -5,6 +5,7 @@ import br.com.fiap.laudoapi.core.domain.laudo.Laudo;
 import br.com.fiap.laudoapi.core.dto.UsuarioAutenticado;
 import br.com.fiap.laudoapi.core.dto.laudo.LaudoRecebidoDTO;
 import br.com.fiap.laudoapi.core.exceptions.LaudoJaRecebidoException;
+import br.com.fiap.laudoapi.core.exceptions.ProtocoloJaGravadoException;
 import br.com.fiap.laudoapi.core.gateway.laudo.LaudoGateway;
 import br.com.fiap.laudoapi.core.gateway.metrica.MetricasLaudo;
 import br.com.fiap.laudoapi.core.gateway.regra.RegraClassificacaoGateway;
@@ -37,6 +38,18 @@ public class SalvarLaudoUseCase {
                         regra -> laudo.classificar(regra, LocalDateTime.now(clock)),
                         () -> log.warn("Laudo sem regra vigente! Protocolo: {} | Exame: {} | Resultado: {} | Data do resultado: {}", laudo.getProtocolo(), laudo.getTipoExame(), laudo.getResultado(), laudo.getDataResultado()));
 
+        try {
+            return gravar(laudo);
+        } catch (ProtocoloJaGravadoException ex) {
+            log.info("Reenvio simultâneo de laudo! Laboratório: {} | Protocolo: {}", laudo.getLaboratorioCnes(), laudo.getProtocolo());
+
+            var laudoGravado = laudoGateway.findByLaboratorioCnesAndProtocolo(laudo.getLaboratorioCnes(), laudo.getProtocolo()).orElseThrow(() -> ex);
+
+            return reenviar(laudoGravado, laudo);
+        }
+    }
+
+    private LaudoRecebidoDTO gravar(Laudo laudo) {
         var laudoSalvo = laudoGateway.save(laudo);
 
         metricasLaudo.registrarRecebimento(laudoSalvo.getTipoExame(), laudoSalvo.getClassificacao());

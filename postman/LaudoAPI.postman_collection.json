@@ -1319,6 +1319,254 @@
       ]
     },
     {
+      "name": "FHIR",
+      "item": [
+        {
+          "name": "Recebe DiagnosticReport FHIR (BI-RADS 4)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 202 ou 200\", function () { pm.expect(pm.response.code).to.be.oneOf([202, 200]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/fhir+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fhir/DiagnosticReport",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fhir",
+                "DiagnosticReport"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenLaboratorio}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resourceType\": \"DiagnosticReport\",\n  \"contained\": [\n    {\n      \"resourceType\": \"Patient\",\n      \"id\": \"paciente\",\n      \"identifier\": [\n        {\n          \"system\": \"http://rnds.saude.gov.br/fhir/r4/NamingSystem/cns\",\n          \"value\": \"700000000000010\"\n        }\n      ],\n      \"address\": [\n        {\n          \"city\": \"3550308\"\n        }\n      ],\n      \"generalPractitioner\": [\n        {\n          \"identifier\": {\n            \"system\": \"http://rnds.saude.gov.br/fhir/r4/NamingSystem/cnes\",\n            \"value\": \"0000001\"\n          }\n        }\n      ]\n    }\n  ],\n  \"identifier\": [\n    {\n      \"value\": \"LAB-2026-000125\"\n    }\n  ],\n  \"status\": \"final\",\n  \"code\": {\n    \"coding\": [\n      {\n        \"system\": \"urn:zelo:CodeSystem:tipo-exame\",\n        \"code\": \"MAMOGRAFIA_DIAGNOSTICA\"\n      }\n    ]\n  },\n  \"subject\": {\n    \"reference\": \"#paciente\"\n  },\n  \"issued\": \"2026-12-20T10:30:00-03:00\",\n  \"performer\": [\n    {\n      \"identifier\": {\n        \"system\": \"http://rnds.saude.gov.br/fhir/r4/NamingSystem/cnes\",\n        \"value\": \"0000002\"\n      }\n    }\n  ],\n  \"conclusionCode\": [\n    {\n      \"coding\": [\n        {\n          \"system\": \"urn:zelo:CodeSystem:resultado-exame\",\n          \"code\": \"BI_RADS_4\"\n        }\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Laudo no padrão HL7 FHIR R4, convertido para o mesmo modelo do POST /v1/laudos. 202 na primeira vez, 200 nos reenvios."
+          }
+        },
+        {
+          "name": "Reenvia o mesmo DiagnosticReport (200, reenvio)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/fhir+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fhir/DiagnosticReport",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fhir",
+                "DiagnosticReport"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenLaboratorio}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resourceType\": \"DiagnosticReport\",\n  \"contained\": [\n    {\n      \"resourceType\": \"Patient\",\n      \"id\": \"paciente\",\n      \"identifier\": [\n        {\n          \"system\": \"http://rnds.saude.gov.br/fhir/r4/NamingSystem/cns\",\n          \"value\": \"700000000000010\"\n        }\n      ],\n      \"address\": [\n        {\n          \"city\": \"3550308\"\n        }\n      ],\n      \"generalPractitioner\": [\n        {\n          \"identifier\": {\n            \"system\": \"http://rnds.saude.gov.br/fhir/r4/NamingSystem/cnes\",\n            \"value\": \"0000001\"\n          }\n        }\n      ]\n    }\n  ],\n  \"identifier\": [\n    {\n      \"value\": \"LAB-2026-000125\"\n    }\n  ],\n  \"status\": \"final\",\n  \"code\": {\n    \"coding\": [\n      {\n        \"system\": \"urn:zelo:CodeSystem:tipo-exame\",\n        \"code\": \"MAMOGRAFIA_DIAGNOSTICA\"\n      }\n    ]\n  },\n  \"subject\": {\n    \"reference\": \"#paciente\"\n  },\n  \"issued\": \"2026-12-20T10:30:00-03:00\",\n  \"performer\": [\n    {\n      \"identifier\": {\n        \"system\": \"http://rnds.saude.gov.br/fhir/r4/NamingSystem/cnes\",\n        \"value\": \"0000002\"\n      }\n    }\n  ],\n  \"conclusionCode\": [\n    {\n      \"coding\": [\n        {\n          \"system\": \"urn:zelo:CodeSystem:resultado-exame\",\n          \"code\": \"BI_RADS_4\"\n        }\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DiagnosticReport com token de UBS (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/fhir+json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fhir/DiagnosticReport",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fhir",
+                "DiagnosticReport"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUbs}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resourceType\": \"DiagnosticReport\",\n  \"contained\": [\n    {\n      \"resourceType\": \"Patient\",\n      \"id\": \"paciente\",\n      \"identifier\": [\n        {\n          \"system\": \"http://rnds.saude.gov.br/fhir/r4/NamingSystem/cns\",\n          \"value\": \"700000000000010\"\n        }\n      ],\n      \"address\": [\n        {\n          \"city\": \"3550308\"\n        }\n      ],\n      \"generalPractitioner\": [\n        {\n          \"identifier\": {\n            \"system\": \"http://rnds.saude.gov.br/fhir/r4/NamingSystem/cnes\",\n            \"value\": \"0000001\"\n          }\n        }\n      ]\n    }\n  ],\n  \"identifier\": [\n    {\n      \"value\": \"LAB-2026-000125\"\n    }\n  ],\n  \"status\": \"final\",\n  \"code\": {\n    \"coding\": [\n      {\n        \"system\": \"urn:zelo:CodeSystem:tipo-exame\",\n        \"code\": \"MAMOGRAFIA_DIAGNOSTICA\"\n      }\n    ]\n  },\n  \"subject\": {\n    \"reference\": \"#paciente\"\n  },\n  \"issued\": \"2026-12-20T10:30:00-03:00\",\n  \"performer\": [\n    {\n      \"identifier\": {\n        \"system\": \"http://rnds.saude.gov.br/fhir/r4/NamingSystem/cnes\",\n        \"value\": \"0000002\"\n      }\n    }\n  ],\n  \"conclusionCode\": [\n    {\n      \"coding\": [\n        {\n          \"system\": \"urn:zelo:CodeSystem:resultado-exame\",\n          \"code\": \"BI_RADS_4\"\n        }\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Administração",
+      "item": [
+        {
+          "name": "Reprocessa eventos em FALHA (GESTOR)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/admin/outbox/reprocessar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "admin",
+                "outbox",
+                "reprocessar"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGestor}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Devolve para PENDENTE os eventos do outbox que esgotaram as 10 tentativas, com as tentativas zeradas."
+          }
+        },
+        {
+          "name": "Reprocessar com token de laboratório (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/admin/outbox/reprocessar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "admin",
+                "outbox",
+                "reprocessar"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenLaboratorio}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Saúde",
       "item": [
         {

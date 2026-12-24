@@ -1,6 +1,5 @@
 package br.com.fiap.laudoapi.domain.regra;
 
-import br.com.fiap.laudoapi.config.AbstractTest;
 import br.com.fiap.laudoapi.core.domain.regra.NovaVersaoRegras;
 import br.com.fiap.laudoapi.core.domain.regra.RegraClassificacao;
 import br.com.fiap.laudoapi.core.dto.regra.AlteracaoRegraDTO;
@@ -9,14 +8,12 @@ import br.com.fiap.laudoapi.core.enums.ResultadoExame;
 import br.com.fiap.laudoapi.core.enums.TipoExame;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-@SpringBootTest
-class NovaVersaoRegrasTest extends AbstractTest {
+class NovaVersaoRegrasTest {
 
     @Test
     void novaVersaoRegrasTest() {

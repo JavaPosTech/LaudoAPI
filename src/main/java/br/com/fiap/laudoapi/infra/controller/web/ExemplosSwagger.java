@@ -77,8 +77,38 @@ public class ExemplosSwagger {
             { "versao": 2, "vigenteDesde": "2027-01-01", "totalRegras": 26, "alteradas": 1 }
             """;
 
+    public static final String DIAGNOSTIC_REPORT = """
+            {
+              "resourceType": "DiagnosticReport",
+              "contained": [
+                {
+                  "resourceType": "Patient",
+                  "id": "paciente",
+                  "identifier": [ { "system": "http://rnds.saude.gov.br/fhir/r4/NamingSystem/cns", "value": "700000000000010" } ],
+                  "address": [ { "city": "3550308" } ],
+                  "generalPractitioner": [ { "identifier": { "system": "http://rnds.saude.gov.br/fhir/r4/NamingSystem/cnes", "value": "0000001" } } ]
+                }
+              ],
+              "identifier": [ { "value": "LAB-2026-000125" } ],
+              "status": "final",
+              "code": { "coding": [ { "system": "urn:zelo:CodeSystem:tipo-exame", "code": "MAMOGRAFIA_DIAGNOSTICA" } ] },
+              "subject": { "reference": "#paciente" },
+              "issued": "2026-12-20T10:30:00-03:00",
+              "performer": [ { "identifier": { "system": "http://rnds.saude.gov.br/fhir/r4/NamingSystem/cnes", "value": "0000002" } } ],
+              "conclusionCode": [ { "coding": [ { "system": "urn:zelo:CodeSystem:resultado-exame", "code": "BI_RADS_4" } ] } ]
+            }
+            """;
+
+    public static final String REPROCESSAMENTO_OUTBOX = """
+            { "reprocessados": 3 }
+            """;
+
     public static final String ERRO_400 = """
             { "status": 400, "title": "Erro de Validação!", "instance": "/v1/laudos", "type": "/LaudoAPI/problems/erro-de-validacao", "detail": "A requisição contém dados inválidos!", "errors": [ { "campo": "paciente.cns", "mensagem": "O CNS do paciente deve ter 15 dígitos!" } ], "timestamp": "01/12/2026 - 10:30:00" }
+            """;
+
+    public static final String ERRO_400_FHIR = """
+            { "status": 400, "title": "Requisição Inválida!", "instance": "/fhir/DiagnosticReport", "type": "/LaudoAPI/problems/argumento-invalido", "detail": "Só é possível receber DiagnosticReport com status final!", "timestamp": "01/12/2026 - 10:30:00" }
             """;
 
     public static final String ERRO_401 = """

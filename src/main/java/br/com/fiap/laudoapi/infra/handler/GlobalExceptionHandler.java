@@ -6,9 +6,11 @@ import br.com.fiap.laudoapi.core.exceptions.LaudoNaoEncontradoException;
 import br.com.fiap.laudoapi.core.exceptions.VersaoFuturaJaExisteException;
 import br.com.fiap.laudoapi.infra.handler.dto.ErrorResponseDTO;
 import br.com.fiap.laudoapi.infra.handler.dto.MethodArgumentNotValidResponseDTO;
+import ca.uhn.fhir.parser.DataFormatException;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.ConstraintViolationException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -29,6 +31,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
 
 @Slf4j
 @RestControllerAdvice
@@ -82,6 +85,26 @@ public class GlobalExceptionHandler implements AuthenticationEntryPoint, AccessD
         return ResponseEntity.badRequest().body(response);
     }
 
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ErrorResponseDTO> handleConstraintViolationException(ConstraintViolationException ex, HttpServletRequest pHttpServletRequest) {
+
+        var errors = ex.getConstraintViolations()
+                .stream()
+                .map(violacao -> new MethodArgumentNotValidResponseDTO(violacao.getPropertyPath().toString(), violacao.getMessage()))
+                .sorted(Comparator.comparing(MethodArgumentNotValidResponseDTO::campo))
+                .toList();
+
+        var response = new ErrorResponseDTO(
+                HttpStatus.BAD_REQUEST.value(),
+                "Erro de Validação!",
+                pHttpServletRequest.getRequestURI(),
+                "/LaudoAPI/problems/erro-de-validacao",
+                "A requisição contém dados inválidos!",
+                errors);
+
+        return ResponseEntity.badRequest().body(response);
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponseDTO> handleHttpMessageNotReadableException(HttpMessageNotReadableException ex, HttpServletRequest pHttpServletRequest) {
 
@@ -92,6 +115,20 @@ public class GlobalExceptionHandler implements AuthenticationEntryPoint, AccessD
                 "/LaudoAPI/problems/requisicao-ilegivel",
                 "O corpo da requisição está ausente ou mal formatado!",
                 ex.getMostSpecificCause().getMessage());
+
+        return ResponseEntity.badRequest().body(response);
+    }
+
+    @ExceptionHandler(DataFormatException.class)
+    public ResponseEntity<ErrorResponseDTO> handleDataFormatException(DataFormatException ex, HttpServletRequest pHttpServletRequest) {
+
+        var response = new ErrorResponseDTO(
+                HttpStatus.BAD_REQUEST.value(),
+                "Recurso FHIR Inválido!",
+                pHttpServletRequest.getRequestURI(),
+                "/LaudoAPI/problems/recurso-fhir-invalido",
+                "O corpo da requisição não é um DiagnosticReport FHIR R4 válido!",
+                ex.getMessage());
 
         return ResponseEntity.badRequest().body(response);
     }

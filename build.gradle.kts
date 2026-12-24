@@ -23,6 +23,7 @@ tasks.named<Jar>("jar") {
 }
 
 configurations.configureEach {
+    exclude(group = "org.slf4j", module = "jcl-over-slf4j")
     exclude(group = "ch.qos.logback", module = "logback-classic")
     exclude(group = "org.springframework.boot", module = "spring-boot-starter-logging")
 }
@@ -46,6 +47,9 @@ dependencies {
     // ShedLock
     implementation("net.javacrumbs.shedlock:shedlock-spring:7.13.0")
     implementation("net.javacrumbs.shedlock:shedlock-provider-jdbc-template:7.13.0")
+
+    // FHIR
+    implementation("ca.uhn.hapi.fhir:hapi-fhir-structures-r4:9.0.1")
 
     // Observabilidade
     runtimeOnly("io.micrometer:micrometer-registry-prometheus")

@@ -1,15 +1,12 @@
 package br.com.fiap.laudoapi.domain.outbox;
 
-import br.com.fiap.laudoapi.config.AbstractTest;
 import br.com.fiap.laudoapi.core.domain.outbox.PoliticaNovaTentativa;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDateTime;
 
-@SpringBootTest
-class PoliticaNovaTentativaTest extends AbstractTest {
+class PoliticaNovaTentativaTest {
 
     @Test
     void proximaTentativaTest() {

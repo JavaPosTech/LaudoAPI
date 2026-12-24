@@ -1,6 +1,6 @@
 package br.com.fiap.laudoapi.domain.acesso;
 
-import br.com.fiap.laudoapi.config.AbstractTest;
+import br.com.fiap.laudoapi.config.UsuariosTeste;
 import br.com.fiap.laudoapi.core.domain.acesso.EscopoLaudo;
 import br.com.fiap.laudoapi.core.domain.laudo.Laudo;
 import br.com.fiap.laudoapi.core.domain.laudo.Paciente;
@@ -12,12 +12,10 @@ import br.com.fiap.laudoapi.core.enums.TipoExame;
 import br.com.fiap.laudoapi.core.exceptions.AcessoNegadoException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDate;
 
-@SpringBootTest
-class EscopoLaudoTest extends AbstractTest {
+class EscopoLaudoTest implements UsuariosTeste {
 
     @Test
     void validarEnvioTest() {

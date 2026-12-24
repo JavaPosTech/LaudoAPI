@@ -23,9 +23,11 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/prometheus").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/v1/laudos").hasRole("LABORATORIO")
+                        .requestMatchers(HttpMethod.POST, "/fhir/DiagnosticReport").hasRole("LABORATORIO")
                         .requestMatchers(HttpMethod.GET, "/v1/laudos", "/v1/laudos/**").hasAnyRole("LABORATORIO", "PROFISSIONAL_UBS", "NAVEGADOR")
                         .requestMatchers(HttpMethod.GET, "/v1/regras", "/v1/regras/**").authenticated()
                         .requestMatchers(HttpMethod.POST, "/v1/regras/versoes").hasRole("GESTOR")
+                        .requestMatchers(HttpMethod.POST, "/v1/admin/**").hasRole("GESTOR")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(servidor -> servidor
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))

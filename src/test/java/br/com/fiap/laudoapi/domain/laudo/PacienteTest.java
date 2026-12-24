@@ -1,13 +1,10 @@
 package br.com.fiap.laudoapi.domain.laudo;
 
-import br.com.fiap.laudoapi.config.AbstractTest;
 import br.com.fiap.laudoapi.core.domain.laudo.Paciente;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class PacienteTest extends AbstractTest {
+class PacienteTest {
 
     @Test
     void cnsMascaradoTest() {

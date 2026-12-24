@@ -36,6 +36,8 @@
 
 * 🔒 ShedLock 7.13.0
 
+* 🔥 HAPI FHIR 9.0.1
+
 * 🛡️ Spring Security
 
 * 🟢 Spring Boot 4.1.1
@@ -74,7 +76,7 @@ Laboratório ──► GatewayAPI ──► LaudoAPI ──► Kafka (achados.cl
 
 | Comunicação | Com quem | Como |
 |---|---|---|
-| 📥 **Entrada** | Laboratórios, pela GatewayAPI | `POST /v1/laudos` com o token JWT do laboratório |
+| 📥 **Entrada** | Laboratórios, pela GatewayAPI | `POST /v1/laudos` em JSON, ou `POST /fhir/DiagnosticReport` no padrão FHIR R4, com o token JWT do laboratório |
 | 📤 **Saída** | JornadaAPI, que abre as jornadas de cuidado | Eventos `AchadoCritico`, `AchadoAtencao` e `DiagnosticoConfirmado` no tópico `achados.classificados` |
 
 | Classificação | Resultados (tabela de regras, versão 1) | O que acontece |
@@ -150,7 +152,7 @@ curl -i -X POST http://localhost:9100/v1/laudos -H "Authorization: Bearer $TOKEN
 
 ## 🧪 Testes e Build
 
-Os testes sobem o contexto completo do Spring contra o PostgreSQL do Docker Compose, no banco `laudoapi_test`, e desfazem cada alteração no fim. O Kafka é embutido (`@EmbeddedKafka`) e o token é simulado com `jwt()` do Spring Security, então nem o Kafka do Compose nem a GatewayAPI precisam estar no ar.
+Os testes sobem o contexto completo do Spring contra o PostgreSQL do Docker Compose, no banco `laudoapi_test`, e desfazem cada alteração no fim. O Kafka é embutido (`@EmbeddedKafka`) e o token é simulado com `jwt()` do Spring Security, então nem o Kafka do Compose nem a GatewayAPI precisam estar no ar. Os testes de domínio (`src/test/java/.../domain`) são JUnit puro, sem Spring, e rodam em milissegundos.
 
 ```bash
 # Sobe só o PostgreSQL
@@ -205,7 +207,9 @@ docker compose --profile api down -v
 | `GET` | `/v1/laudos` | `LABORATORIO` (os que enviou), `PROFISSIONAL_UBS` (sua unidade), `NAVEGADOR` (seu município) | Lista paginada com filtros |
 | `GET` | `/v1/laudos/{id}` | Os mesmos da listagem | Um laudo com classificação e conduta, CNS mascarado |
 | `GET` | `/v1/regras?data=yyyy-MM-dd` | Qualquer papel | Regras vigentes na data (padrão hoje) |
+| `POST` | `/fhir/DiagnosticReport` | `LABORATORIO` (o CNES do `performer` tem de ser o `cnes` do token) | O mesmo recebimento do `POST /v1/laudos`, com o laudo no padrão HL7 FHIR R4 |
 | `POST` | `/v1/regras/versoes` | `GESTOR` | Nova versão da tabela de regras a partir de uma data |
+| `POST` | `/v1/admin/outbox/reprocessar` | `GESTOR` | Devolve para `PENDENTE` os eventos em `FALHA`, com as tentativas zeradas |
 | `GET` | `/actuator/health` e `/actuator/prometheus` | Qualquer um, sem token | Saúde e métricas |
 
 🔹 **Filtros de `GET /v1/laudos`**
@@ -217,10 +221,12 @@ docker compose --profile api down -v
 | Situação | Status |
 |---|---|
 | Laudo novo recebido | `202 Accepted` com `laudoId`, `situacao`, `classificacao` e `reenvio: false` |
-| Reenvio idêntico do mesmo laudo | `200 OK` com o mesmo `laudoId` e `reenvio: true`, sem gravar de novo |
+| Reenvio idêntico do mesmo laudo, inclusive dois envios que chegam ao mesmo tempo | `200 OK` com o mesmo `laudoId` e `reenvio: true`, sem gravar de novo |
+| Eventos em `FALHA` reprocessados | `200 OK` com `reprocessados` |
 | Versão de regras criada | `201 Created` com `versao`, `vigenteDesde`, `totalRegras` e `alteradas` |
 | Campo ausente, fora do formato ou resultado que não combina com o exame | `400 Bad Request` (com `errors` por campo quando vem do Bean Validation) |
 | Paginação fora dos limites, período invertido, versão no passado | `400 Bad Request` |
+| Corpo que não é um `DiagnosticReport` FHIR R4 ou traz elemento desconhecido | `400 Bad Request` (`/LaudoAPI/problems/recurso-fhir-invalido`) |
 | Sem token, token inválido ou vencido | `401 Unauthorized` (`/LaudoAPI/problems/nao-autenticado`) |
 | Papel sem permissão ou laudo fora do escopo do token | `403 Forbidden` (`/LaudoAPI/problems/acesso-negado`) |
 | Laudo inexistente | `404 Not Found` (`/LaudoAPI/problems/laudo-nao-encontrado`) |
@@ -240,13 +246,32 @@ Todo erro sai no mesmo formato, sem stack trace:
 }
 ```
 
+🔹 **Rota FHIR**
+
+O `POST /fhir/DiagnosticReport` aceita `application/fhir+json`, converte o recurso com a HAPI FHIR para o mesmo `LaudoRequest` do `POST /v1/laudos` e passa pelas mesmas validações, classificação, outbox e escopo. Elementos desconhecidos são recusados, como no JSON comum. Só o `status` `final` é aceito.
+
+| Campo do laudo | Onde fica no DiagnosticReport |
+|---|---|
+| `protocolo` | `identifier[0].value` |
+| `laboratorioCnes` | `performer[].identifier` com o sistema `http://rnds.saude.gov.br/fhir/r4/NamingSystem/cnes` |
+| `paciente.cns` | `Patient` em `contained`, referenciado em `subject`, no `identifier` com o sistema `http://rnds.saude.gov.br/fhir/r4/NamingSystem/cns` |
+| `paciente.municipioIbge` | `Patient.address[0].city`, com o código IBGE de 7 dígitos |
+| `paciente.unidadeReferenciaCnes` | `Patient.generalPractitioner[].identifier` com o sistema de CNES |
+| `tipoExame` | `code.coding` com o sistema `urn:zelo:CodeSystem:tipo-exame` e o nome do tipo (`MAMOGRAFIA_DIAGNOSTICA`) |
+| `resultado` | `conclusionCode[].coding` com o sistema `urn:zelo:CodeSystem:resultado-exame` (`BI_RADS_4`) |
+| `dataResultado` | `issued`, convertido para a data em `America/Sao_Paulo` |
+
+O exemplo completo está em `exemplos/diagnostic-report-birads4.json`.
+
+> A tabela de rotas da GatewayAPI encaminha para a LaudoAPI só `/v1/laudos/**` e `/v1/regras/**`. Para usar o `POST /fhir/DiagnosticReport` e o `POST /v1/admin/outbox/reprocessar` pela porta 9100, as duas rotas precisam ser cadastradas lá; até isso acontecer, chame a porta 9101 direto.
+
 🔹 **Postman e exemplos**
 
 * **`postman/LaudoAPI.postman_collection.json`:** todas as rotas, com teste de status em cada requisição. A pasta "Autenticação (GatewayAPI)" faz o login dos cinco usuários de demonstração e guarda os tokens
 
 * **`postman/local.postman_environment.json`:** `baseUrl` (`http://localhost:9101`) e `gatewayUrl` (`http://localhost:9100`)
 
-* **`exemplos/`:** os laudos das conferências (os dois da Maria, HSIL, BI-RADS 3, HPV não detectado e anatomopatológico benigno) e `achado-critico-maria.txt`, para publicar o evento à mão com o `kafka-console-producer`
+* **`exemplos/`:** os laudos das conferências (os dois da Maria, HSIL, BI-RADS 3, HPV não detectado e anatomopatológico benigno), o `diagnostic-report-birads4.json` da rota FHIR e `achado-critico-maria.txt`, para publicar o evento à mão com o `kafka-console-producer`
 
 <br>
 
@@ -260,7 +285,7 @@ Todo erro sai no mesmo formato, sem stack trace:
 
 * **CNS mascarado:** respostas, logs e mensagens de erro mostram só `***` mais os 4 últimos dígitos
 
-* **Outbox cifrado:** o payload do evento, que leva o CNS completo, também fica cifrado em repouso
+* **Outbox cifrado:** o payload do evento, que leva o CNS completo, também fica cifrado em repouso. Depois da confirmação do Kafka, o `cns` do payload guardado é trocado pelo mascarado, então o banco só mantém o CNS completo enquanto o evento não sai
 
 | Usuário de demonstração | Papel | cnes | municipioIbge |
 |---|---|---|---|
@@ -279,6 +304,10 @@ A senha de todos é `zelo@2026`, conferida pela GatewayAPI.
 * **Métricas:** `/actuator/prometheus`, com o contador de negócio `zelo_laudos_recebidos_total` por `tipo_exame` e `classificacao` (`SEM_REGRA` quando não há regra vigente). Reenvios não contam
 
 * **Rastros:** OpenTelemetry com amostragem de 100%, exportados por OTLP para `OTLP_ENDPOINT`. A observação do `KafkaTemplate` está ligada, então o rastro do `POST /v1/laudos` continua na publicação do evento
+
+* **Outbox:** o gauge `zelo_outbox_pendentes` mostra quantos eventos ainda não saíram para o Kafka. Fica perto de zero; se cresce, o Kafka está fora do ar ou recusando mensagens
+
+* **Alerta:** `observabilidade/grafana/alertas-laudoapi.yml` é uma regra de alerta provisionada do Grafana que dispara quando `zelo_outbox_pendentes` passa de 50 por 5 minutos. Copie para `docker/grafana/provisioning/alerting/` da IndicadorAPI; a fonte de dados do Prometheus precisa ter `uid: prometheus`
 
 * **Jaeger, Prometheus e Grafana:** sobem no Compose da IndicadorAPI; a LaudoAPI só expõe as métricas e envia os rastros
 
@@ -334,11 +363,14 @@ A LaudoAPI publica no tópico `achados.classificados` (nome na propriedade `zelo
 
 3. Se o Kafka estiver fora do ar, o `POST /v1/laudos` continua respondendo 202. O evento fica `PENDENTE`, com o erro em `ultimo_erro` e uma nova tentativa agendada em `proxima_tentativa`, com espera de 2, 4, 8... segundos, até no máximo 5 minutos.
 
-4. Na 10ª falha, o evento vai para `FALHA` e sai um log de erro com o `eventoId`. Ele só volta a `PENDENTE` por ação manual:
+4. Na 10ª falha, o evento vai para `FALHA` e sai um log de erro com o `eventoId`. Ele só volta a `PENDENTE` por ação da gestão, que devolve todos os eventos em `FALHA` de uma vez, com as tentativas zeradas e o último erro guardado:
 
-```sql
-UPDATE laudos.evento_outbox SET situacao = 'PENDENTE', tentativas = 0, proxima_tentativa = NULL WHERE id = '<eventoId>';
+```bash
+# Devolve os eventos em FALHA para PENDENTE (token do GESTOR)
+curl -X POST http://localhost:9101/v1/admin/outbox/reprocessar -H "Authorization: Bearer $TOKEN_GESTOR"
 ```
+
+5. Depois de publicado, o `cns` do payload guardado vira `***` mais os 4 últimos dígitos. A mensagem no Kafka segue com o CNS completo, como pede o contrato da JornadaAPI.
 
 A LaudoAPI não consome tópicos, então não tem tópico de erros próprio. O `achados.classificados.dlt` é criado e usado pela JornadaAPI.
 
@@ -453,5 +485,5 @@ src/main/java/br/com/fiap/laudoapi
     ├── controller               # Controllers REST e requests
     ├── handler                  # Tratamento global de erros, 401 e 403
     ├── mensageria               # Publicador no Kafka
-    └── metrica                  # Métrica de negócio no Micrometer
+    └── metrica                  # Métricas de negócio e do outbox no Micrometer
 ```

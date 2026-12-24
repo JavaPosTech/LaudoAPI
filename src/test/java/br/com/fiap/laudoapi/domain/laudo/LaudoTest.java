@@ -1,6 +1,5 @@
 package br.com.fiap.laudoapi.domain.laudo;
 
-import br.com.fiap.laudoapi.config.AbstractTest;
 import br.com.fiap.laudoapi.core.domain.evento.TipoEventoAchado;
 import br.com.fiap.laudoapi.core.domain.laudo.Laudo;
 import br.com.fiap.laudoapi.core.domain.laudo.Paciente;
@@ -11,7 +10,6 @@ import br.com.fiap.laudoapi.core.enums.SituacaoLaudo;
 import br.com.fiap.laudoapi.core.enums.TipoExame;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -19,8 +17,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.UUID;
 
-@SpringBootTest
-class LaudoTest extends AbstractTest {
+class LaudoTest {
 
     @Test
     void receberTest() {

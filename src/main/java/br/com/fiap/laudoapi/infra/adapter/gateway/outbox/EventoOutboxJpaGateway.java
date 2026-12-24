@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -19,6 +21,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class EventoOutboxJpaGateway implements EventoOutboxGateway {
 
+    private final JsonMapper jsonMapper;
     private final EventoOutboxRepository eventoOutboxRepository;
 
     @Override
@@ -38,6 +41,7 @@ public class EventoOutboxJpaGateway implements EventoOutboxGateway {
         evento.setSituacao(SituacaoEvento.PUBLICADO);
         evento.setDataPublicacao(quando);
         evento.setProximaTentativa(null);
+        evento.setPayload(mascararCns(evento.getPayload()));
     }
 
     @Override
@@ -55,5 +59,23 @@ public class EventoOutboxJpaGateway implements EventoOutboxGateway {
         } else {
             evento.setProximaTentativa(PoliticaNovaTentativa.proximaTentativa(tentativas, agora));
         }
+    }
+
+    @Override
+    @Transactional
+    public int reprocessarFalhas() {
+        return eventoOutboxRepository.reprocessar(SituacaoEvento.FALHA, SituacaoEvento.PENDENTE);
+    }
+
+    private String mascararCns(String payload) {
+        var evento = jsonMapper.readTree(payload);
+
+        if (evento.get("paciente") instanceof ObjectNode paciente && paciente.hasNonNull("cns")) {
+            var cns = paciente.get("cns").asString();
+
+            paciente.put("cns", "***" + cns.substring(Math.max(0, cns.length() - 4)));
+        }
+
+        return jsonMapper.writeValueAsString(evento);
     }
 }

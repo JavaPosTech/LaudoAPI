@@ -21,4 +21,14 @@ class EventoOutboxRepositoryTest extends AbstractTest {
     void buscarProntosParaPublicarTest() {
         Assertions.assertDoesNotThrow(() -> eventoOutboxRepository.buscarProntosParaPublicar(SituacaoEvento.PENDENTE, LocalDateTime.now(), Limit.of(50)));
     }
+
+    @Test
+    void countBySituacaoTest() {
+        Assertions.assertDoesNotThrow(() -> eventoOutboxRepository.countBySituacao(SituacaoEvento.PENDENTE));
+    }
+
+    @Test
+    void reprocessarTest() {
+        Assertions.assertDoesNotThrow(() -> eventoOutboxRepository.reprocessar(SituacaoEvento.FALHA, SituacaoEvento.PENDENTE));
+    }
 }
